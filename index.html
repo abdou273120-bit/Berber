@@ -210,6 +210,30 @@
       color: #f8fafc;
       word-break: break-word;
     }
+    .salon-actions-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .mini-action-btn {
+      background: rgba(51, 65, 85, 0.65);
+      color: #e2e8f0;
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .mini-action-btn.liked {
+      background: rgba(2, 132, 199, 0.45);
+      color: #7dd3fc;
+      border-color: #38bdf8;
+    }
+    .mini-action-btn.fav {
+      background: rgba(217, 119, 6, 0.42);
+      color: #fde68a;
+      border-color: #fbbf24;
+    }
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -269,7 +293,7 @@
     .btn-warning { background: rgba(217, 119, 6, 0.86); color: #fff; padding: 9px 12px; font-size: 13px; }
     .btn-danger { background: rgba(220, 38, 38, 0.88); color: #fff; padding: 8px 12px; font-size: 12px; }
     .btn-secondary { background: rgba(51, 65, 85, 0.82); color: #fff; padding: 9px 12px; font-size: 12px; }
-    .queue-item, .service-item, .report-item, .location-box {
+    .queue-item, .service-item, .report-item, .location-box, .loyal-client-card {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -280,6 +304,32 @@
       margin-top: 8px;
       gap: 10px;
       flex-wrap: wrap;
+    }
+    .loyal-client-card.eligible {
+      border-color: rgba(74, 222, 128, 0.55);
+      background: rgba(22, 163, 74, 0.14);
+    }
+    .client-counters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .counter-pill {
+      background: rgba(19, 32, 51, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 9px;
+      padding: 6px 9px;
+      text-align: center;
+      min-width: 82px;
+    }
+    .counter-pill-val {
+      font-size: 14px;
+      font-weight: bold;
+      color: #38bdf8;
+    }
+    .counter-pill-lbl {
+      font-size: 10px;
+      color: #cbd5e1;
     }
     .service-option {
       display: flex;
@@ -499,7 +549,7 @@
             <div>
               <div><strong id="cust-acc-name">زبون مسجّل</strong></div>
               <div class="sub-brand" id="cust-acc-email">—</div>
-              <div class="sub-brand" style="color: #86efac;">مؤهل لتخفيضات الزبائن الأوفياء عند تفعيلها من الحلاق.</div>
+              <div class="sub-brand" id="cust-loyalty-summary" style="color: #86efac;"></div>
             </div>
             <button type="button" class="btn-danger" onclick="logoutCustomerAccount()">خروج من الحساب</button>
           </div>
@@ -642,14 +692,33 @@
           <div class="msg" id="barber-msg"></div>
         </div>
 
-        <!-- تخفيض الزبائن الأوفياء (أصحاب الحسابات المسجلة) -->
+        <!-- إعدادات تخفيضات الزبائن المسجلين (دورية منذ آخر تخفيض + إجمالية) -->
         <div class="card">
-          <div class="card-title">🎁 تخفيض الزبائن الأوفياء (حسابات مسجّلة)</div>
-          <div class="sub-brand">يُطبّق تلقائياً على الزبائن المسجّلين بحساب ولا يشمل الزوار.</div>
+          <div class="card-title">🎁 تخفيضات الزبائن المسجّلين والأوفياء</div>
+          <div class="sub-brand">حدد نسبة التخفيض وعدد المرات منذ آخر تخفيض، ويمكنك إضافة تخفيض إضافي على المرات الإجمالية.</div>
+
+          <div class="sub-brand" style="margin-top: 8px; color: #7dd3fc;">1) تخفيض حسب المرات منذ آخر تخفيض:</div>
           <div class="row">
-            <input type="number" id="loyalty-discount-input" placeholder="نسبة التخفيض % (مثال: 15)" min="0" max="90" />
-            <button type="button" class="btn-success" onclick="saveLoyaltyDiscount()">حفظ التخفيض</button>
+            <input type="number" id="loyalty-discount-input" placeholder="نسبة التخفيض % (مثال: 10)" min="0" max="90" />
+            <input type="number" id="loyalty-visits-input" placeholder="عدد المرات منذ آخر تخفيض (مثال: 4)" min="1" max="200" />
           </div>
+
+          <div class="sub-brand" style="margin-top: 8px; color: #fde68a;">2) تخفيض حسب إجمالي المرات عند الصالون:</div>
+          <div class="row">
+            <input type="number" id="milestone-discount-input" placeholder="نسبة تخفيض الإجمالي % (مثال: 15)" min="0" max="90" />
+            <input type="number" id="milestone-visits-input" placeholder="إجمالي المرات المطلوبة (مثال: 10)" min="1" max="500" />
+          </div>
+
+          <div class="row">
+            <button type="button" class="btn-success" onclick="saveLoyaltyDiscount()">💾 حفظ إعدادات التخفيض</button>
+          </div>
+        </div>
+
+        <!-- سجل الزبائن المسجلين والمستفيدين من التخفيض -->
+        <div class="card">
+          <div class="card-title">🏅 الزبائن المسجّلون والمستفيدون من التخفيض</div>
+          <div class="sub-brand">كل زبون يظهر بعدد مراته الإجمالية وعدد مراته منذ آخر تخفيض، مع تمييز المستحقين للتخفيض الآن.</div>
+          <div id="barber-registered-clients-list"></div>
         </div>
 
         <!-- تحديد موقع المحل للحلاق -->
@@ -835,6 +904,225 @@
     let customerAccountPanelOpen = false;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
 
+    function getPrefOwnerKey() {
+      return customerAccount?.email ? `member:${customerAccount.email}` : "guest";
+    }
+
+    function getSalonPrefsMap() {
+      const all = JSON.parse(localStorage.getItem("ihligli_salon_prefs_v1") || "{}");
+      const key = getPrefOwnerKey();
+      return all[key] || { liked: [], favorites: [] };
+    }
+
+    function saveSalonPrefsMap(prefs) {
+      const all = JSON.parse(localStorage.getItem("ihligli_salon_prefs_v1") || "{}");
+      all[getPrefOwnerKey()] = prefs;
+      localStorage.setItem("ihligli_salon_prefs_v1", JSON.stringify(all));
+    }
+
+    function toggleSalonLike(event, salonId) {
+      event.stopPropagation();
+      const id = Number(salonId);
+      const prefs = getSalonPrefsMap();
+      const idx = prefs.liked.indexOf(id);
+      if (idx === -1) prefs.liked.push(id);
+      else prefs.liked.splice(idx, 1);
+      saveSalonPrefsMap(prefs);
+      renderCustomerSalonsGrid();
+    }
+
+    function toggleSalonFavorite(event, salonId) {
+      event.stopPropagation();
+      const id = Number(salonId);
+      const prefs = getSalonPrefsMap();
+      const idx = prefs.favorites.indexOf(id);
+      if (idx === -1) prefs.favorites.push(id);
+      else prefs.favorites.splice(idx, 1);
+      saveSalonPrefsMap(prefs);
+      renderCustomerSalonsGrid();
+    }
+
+    function getBarberDiscountConfig(b = barber) {
+      if (!b) {
+        return {
+          cycleDiscountPct: 0,
+          cycleVisitsReq: 0,
+          milestoneDiscountPct: 0,
+          milestoneVisitsReq: 0
+        };
+      }
+      const localMap = JSON.parse(localStorage.getItem("ihligli_barber_discount_cfg") || "{}");
+      const localCfg = localMap[b.id] || {};
+      return {
+        cycleDiscountPct: Number(b.loyalty_discount_percent ?? localCfg.cycleDiscountPct ?? 0) || 0,
+        cycleVisitsReq: Number(b.loyalty_visits_required ?? localCfg.cycleVisitsReq ?? 0) || 0,
+        milestoneDiscountPct: Number(b.milestone_discount_percent ?? localCfg.milestoneDiscountPct ?? 0) || 0,
+        milestoneVisitsReq: Number(b.milestone_total_visits ?? localCfg.milestoneVisitsReq ?? 0) || 0
+      };
+    }
+
+    function getClientStatsMap(salonId = barber?.id) {
+      if (!salonId) return {};
+      const all = JSON.parse(localStorage.getItem("ihligli_salon_client_stats_v1") || "{}");
+      return all[salonId] || {};
+    }
+
+    function saveClientStatsMap(salonId, map) {
+      if (!salonId) return;
+      const all = JSON.parse(localStorage.getItem("ihligli_salon_client_stats_v1") || "{}");
+      all[salonId] = map;
+      localStorage.setItem("ihligli_salon_client_stats_v1", JSON.stringify(all));
+    }
+
+    function ensureClientRecord(salonId, email, name) {
+      if (!salonId || !email) return { email, name: name || email, totalVisits: 0, visitsSinceDiscount: 0 };
+      const cleanEmail = String(email).trim().toLowerCase();
+      const map = getClientStatsMap(salonId);
+      if (!map[cleanEmail]) {
+        map[cleanEmail] = {
+          email: cleanEmail,
+          name: name || cleanEmail.split("@")[0],
+          totalVisits: 0,
+          visitsSinceDiscount: 0
+        };
+        saveClientStatsMap(salonId, map);
+      } else if (name && name.trim()) {
+        map[cleanEmail].name = name.trim();
+        saveClientStatsMap(salonId, map);
+      }
+      return map[cleanEmail];
+    }
+
+    function evaluateClientDiscount(totalVisits, visitsSinceDiscount, b = barber) {
+      const cfg = getBarberDiscountConfig(b);
+      let pct = 0;
+      const reasons = [];
+
+      if (cfg.cycleDiscountPct > 0 && cfg.cycleVisitsReq > 0 && visitsSinceDiscount >= cfg.cycleVisitsReq) {
+        if (cfg.cycleDiscountPct > pct) pct = cfg.cycleDiscountPct;
+        reasons.push(`${visitsSinceDiscount}/${cfg.cycleVisitsReq} مرات منذ آخر تخفيض`);
+      }
+
+      if (cfg.milestoneDiscountPct > 0 && cfg.milestoneVisitsReq > 0 && totalVisits >= cfg.milestoneVisitsReq) {
+        if (cfg.milestoneDiscountPct > pct) pct = cfg.milestoneDiscountPct;
+        reasons.push(`إجمالي ${totalVisits}/${cfg.milestoneVisitsReq}+ مرات`);
+      }
+
+      return {
+        eligible: pct > 0,
+        discountPercent: pct,
+        reason: reasons.join(" • ")
+      };
+    }
+
+    function getCurrentCustomerDiscountInfo() {
+      if (!customerAccount || !barber) {
+        return { eligible: false, discountPercent: 0, totalVisits: 0, visitsSinceDiscount: 0, reason: "" };
+      }
+      const rec = ensureClientRecord(barber.id, customerAccount.email, customerAccount.name);
+      const evalRes = evaluateClientDiscount(rec.totalVisits, rec.visitsSinceDiscount, barber);
+      return {
+        ...evalRes,
+        totalVisits: rec.totalVisits,
+        visitsSinceDiscount: rec.visitsSinceDiscount
+      };
+    }
+
+    function getLoyaltyDiscountPercent() {
+      return getCurrentCustomerDiscountInfo().discountPercent;
+    }
+
+    function applyDiscount(price) {
+      const base = Number(price) || 0;
+      const pct = getLoyaltyDiscountPercent();
+      if (!pct) return base;
+      return Math.max(0, Math.round(base * (1 - pct / 100)));
+    }
+
+    function recordCompletedVisitForClient(entry) {
+      if (!barber || !entry) return;
+      const email = entry.customer_email
+        ? String(entry.customer_email).trim().toLowerCase()
+        : (customerAccount && entry.customer_name && entry.customer_name.includes(customerAccount.name)
+            ? customerAccount.email.toLowerCase()
+            : "");
+
+      if (!email) return;
+      const cleanName = entry.customer_name
+        ? String(entry.customer_name).replace(/\s*\((حساب|زائر)\)\s*$/g, "").trim()
+        : email;
+
+      const map = getClientStatsMap(barber.id);
+      const rec = map[email] || {
+        email,
+        name: cleanName || email,
+        totalVisits: 0,
+        visitsSinceDiscount: 0
+      };
+
+      rec.name = cleanName || rec.name;
+      rec.totalVisits = (Number(rec.totalVisits) || 0) + 1;
+      rec.visitsSinceDiscount = (Number(rec.visitsSinceDiscount) || 0) + 1;
+
+      const evalAfter = evaluateClientDiscount(rec.totalVisits, rec.visitsSinceDiscount, barber);
+      if (evalAfter.eligible) {
+        rec.visitsSinceDiscount = 0;
+      }
+
+      map[email] = rec;
+      saveClientStatsMap(barber.id, map);
+    }
+
+    function renderBarberRegisteredClients() {
+      const el = document.getElementById("barber-registered-clients-list");
+      if (!el || !barber) return;
+
+      const map = getClientStatsMap(barber.id);
+      const list = Object.values(map);
+
+      if (!list.length) {
+        el.innerHTML = `<div class="sub-brand">لا يوجد زبائن مسجّلون بحسابات مرتبطة بهذا الصالون بعد.</div>`;
+        return;
+      }
+
+      const queueEmails = new Set(
+        queueList
+          .map(q => String(q.customer_email || "").trim().toLowerCase())
+          .filter(Boolean)
+      );
+
+      el.innerHTML = list.map(c => {
+        const disc = evaluateClientDiscount(c.totalVisits, c.visitsSinceDiscount, barber);
+        const inQueue = queueEmails.has(c.email);
+        return `
+          <div class="loyal-client-card ${disc.eligible ? "eligible" : ""}">
+            <div>
+              <div>
+                <strong>${escapeHtml(c.name)}</strong>
+                <span class="sub-brand">(${escapeHtml(c.email)})</span>
+                ${inQueue ? `<span class="badge badge-serving">في الطابور الآن</span>` : ""}
+                ${disc.eligible ? `<span class="badge badge-open">مستفيد من تخفيض ${disc.discountPercent}%</span>` : ""}
+              </div>
+              <div class="sub-brand" style="margin-top: 3px;">
+                ${disc.eligible ? `سبب الاستحقاق: ${escapeHtml(disc.reason)}` : "في انتظار بلوغ شرط التخفيض"}
+              </div>
+            </div>
+
+            <div class="client-counters">
+              <div class="counter-pill">
+                <div class="counter-pill-val">${Number(c.totalVisits) || 0}</div>
+                <div class="counter-pill-lbl">المرات الإجمالية</div>
+              </div>
+              <div class="counter-pill">
+                <div class="counter-pill-val">${Number(c.visitsSinceDiscount) || 0}</div>
+                <div class="counter-pill-lbl">منذ آخر تخفيض</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function showSessionAlert(message) {
       const el = document.getElementById("session-expiry-alert");
       if (!el || !message) return;
@@ -911,19 +1199,6 @@
       return "#top";
     }
 
-    function getLoyaltyDiscountPercent() {
-      if (!customerAccount || !barber) return 0;
-      const pct = Number(barber.loyalty_discount_percent || 0);
-      return pct > 0 && pct <= 90 ? pct : 0;
-    }
-
-    function applyDiscount(price) {
-      const base = Number(price) || 0;
-      const pct = getLoyaltyDiscountPercent();
-      if (!pct) return base;
-      return Math.max(0, Math.round(base * (1 - pct / 100)));
-    }
-
     function setScreen(screenName) {
       activeScreen = ["landing", "customer", "barber"].includes(screenName) ? screenName : "landing";
       localStorage.setItem("ihligli_active_screen", activeScreen);
@@ -947,6 +1222,7 @@
       } else {
         setScreen("customer");
         renderCustomerAccountUI();
+        renderCustomerSalonsGrid();
         render();
       }
     }
@@ -956,6 +1232,7 @@
       document.getElementById("customer-account-panel").classList.add("hidden");
       localStorage.setItem("ihligli_guest_last_active", String(Date.now()));
       renderCustomerAccountUI();
+      renderCustomerSalonsGrid();
       render();
       showMsg("customer-msg", "أنت الآن في وضع المتابعة كضيف (جلسة طويلة حتى شهر).");
     }
@@ -986,6 +1263,7 @@
       customerAccount = { name, email };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
+      if (barber) ensureClientRecord(barber.id, email, name);
 
       const custJoinName = document.getElementById("customer-name-input");
       if (custJoinName && !custJoinName.value.trim()) {
@@ -994,6 +1272,8 @@
 
       passInp.value = "";
       renderCustomerAccountUI();
+      renderCustomerSalonsGrid();
+      renderBarberRegisteredClients();
       render();
       showMsg("cust-auth-msg", "تم إنشاء حساب الزبون وحفظ بياناتك بنجاح!");
     }
@@ -1024,12 +1304,15 @@
       customerAccount = { name: finalName, email };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
+      if (barber) ensureClientRecord(barber.id, email, finalName);
 
       const custJoinName = document.getElementById("customer-name-input");
       if (custJoinName) custJoinName.value = finalName;
 
       passInp.value = "";
       renderCustomerAccountUI();
+      renderCustomerSalonsGrid();
+      renderBarberRegisteredClients();
       render();
       showMsg("cust-auth-msg", `مرحباً بك ${finalName}! تم حفظ حسابك.`);
     }
@@ -1040,6 +1323,7 @@
       localStorage.removeItem("ihligli_customer_last_active");
       localStorage.setItem("ihligli_guest_last_active", String(Date.now()));
       renderCustomerAccountUI();
+      renderCustomerSalonsGrid();
       render();
     }
 
@@ -1049,6 +1333,7 @@
       const loggedBox = document.getElementById("customer-logged-in-box");
       const authForm = document.getElementById("customer-auth-form");
       const joinInput = document.getElementById("customer-name-input");
+      const loyaltySummary = document.getElementById("cust-loyalty-summary");
 
       if (customerAccount) {
         modeStatus.innerText = `حساب مسجّل: ${customerAccount.name}`;
@@ -1058,6 +1343,14 @@
         authForm.classList.add("hidden");
         document.getElementById("cust-acc-name").innerText = customerAccount.name;
         document.getElementById("cust-acc-email").innerText = customerAccount.email;
+
+        const info = getCurrentCustomerDiscountInfo();
+        if (loyaltySummary) {
+          loyaltySummary.innerText = info.eligible
+            ? `مبروك! مستفيد من تخفيض ${info.discountPercent}% (${info.reason}) • إجمالي مراتك: ${info.totalVisits}`
+            : `إجمالي مراتك: ${info.totalVisits} • منذ آخر تخفيض: ${info.visitsSinceDiscount}`;
+        }
+
         if (joinInput && !joinInput.value.trim()) {
           joinInput.value = customerAccount.name;
         }
@@ -1072,22 +1365,47 @@
 
     async function saveLoyaltyDiscount() {
       if (!barber) return;
-      const pctRaw = Number(document.getElementById("loyalty-discount-input").value || 0);
-      if (Number.isNaN(pctRaw) || pctRaw < 0 || pctRaw > 90) {
-        showMsg("barber-msg", "أدخل نسبة تخفيض صحيحة بين 0 و 90.");
+      const cyclePct = Number(document.getElementById("loyalty-discount-input").value || 0);
+      const cycleVisits = Number(document.getElementById("loyalty-visits-input").value || 0);
+      const milePct = Number(document.getElementById("milestone-discount-input").value || 0);
+      const mileVisits = Number(document.getElementById("milestone-visits-input").value || 0);
+
+      if (cyclePct < 0 || cyclePct > 90 || milePct < 0 || milePct > 90) {
+        showMsg("barber-msg", "نسبة التخفيض يجب أن تكون بين 0 و 90.");
         return;
       }
+
+      const localMap = JSON.parse(localStorage.getItem("ihligli_barber_discount_cfg") || "{}");
+      localMap[barber.id] = {
+        cycleDiscountPct: cyclePct,
+        cycleVisitsReq: cycleVisits > 0 ? cycleVisits : 0,
+        milestoneDiscountPct: milePct,
+        milestoneVisitsReq: mileVisits > 0 ? mileVisits : 0
+      };
+      localStorage.setItem("ihligli_barber_discount_cfg", JSON.stringify(localMap));
+
+      const fullPayload = {
+        loyalty_discount_percent: cyclePct,
+        loyalty_visits_required: cycleVisits > 0 ? cycleVisits : null,
+        milestone_discount_percent: milePct,
+        milestone_total_visits: mileVisits > 0 ? mileVisits : null
+      };
+
       const { error } = await db
         .from("barbers")
-        .update({ loyalty_discount_percent: pctRaw })
+        .update(fullPayload)
         .eq("id", barber.id);
 
       if (error) {
-        showMsg("barber-msg", "تعذر حفظ نسبة التخفيض (تأكد من وجود عمود loyalty_discount_percent أو الصلاحيات).");
-        return;
+        await db
+          .from("barbers")
+          .update({ loyalty_discount_percent: cyclePct })
+          .eq("id", barber.id);
       }
-      barber.loyalty_discount_percent = pctRaw;
-      showMsg("barber-msg", pctRaw > 0 ? `تم تفعيل تخفيض ${pctRaw}% للزبائن المسجّلين.` : "تم إيقاف تخفيض الأوفياء.");
+
+      Object.assign(barber, fullPayload);
+      showMsg("barber-msg", "تم حفظ إعدادات التخفيض بنجاح!");
+      renderBarberRegisteredClients();
       render();
     }
 
@@ -1256,16 +1574,24 @@
         mapLinkEl.classList.add("hidden");
       }
 
+      const cfg = getBarberDiscountConfig(barber);
       const inpLabel = document.getElementById("salon-location-label");
       const inpLat = document.getElementById("salon-location-lat");
       const inpLng = document.getElementById("salon-location-lng");
       const inpUrl = document.getElementById("salon-location-url");
       const inpDiscount = document.getElementById("loyalty-discount-input");
+      const inpVisits = document.getElementById("loyalty-visits-input");
+      const inpMilePct = document.getElementById("milestone-discount-input");
+      const inpMileVisits = document.getElementById("milestone-visits-input");
+
       if (inpLabel && document.activeElement !== inpLabel) inpLabel.value = barber.location_label || "";
       if (inpLat && document.activeElement !== inpLat) inpLat.value = hasLatLng ? barber.location_lat : "";
       if (inpLng && document.activeElement !== inpLng) inpLng.value = hasLatLng ? barber.location_lng : "";
       if (inpUrl && document.activeElement !== inpUrl) inpUrl.value = barber.location_url || "";
-      if (inpDiscount && document.activeElement !== inpDiscount) inpDiscount.value = Number(barber.loyalty_discount_percent || 0) || "";
+      if (inpDiscount && document.activeElement !== inpDiscount) inpDiscount.value = cfg.cycleDiscountPct || "";
+      if (inpVisits && document.activeElement !== inpVisits) inpVisits.value = cfg.cycleVisitsReq || "";
+      if (inpMilePct && document.activeElement !== inpMilePct) inpMilePct.value = cfg.milestoneDiscountPct || "";
+      if (inpMileVisits && document.activeElement !== inpMileVisits) inpMileVisits.value = cfg.milestoneVisitsReq || "";
     }
 
     function clearSalonSearch() {
@@ -1283,6 +1609,10 @@
         return;
       }
 
+      const prefs = getSalonPrefsMap();
+      const favSet = new Set(prefs.favorites || []);
+      const likedSet = new Set(prefs.liked || []);
+
       const q = (document.getElementById("salon-search-input")?.value || "").trim().toLowerCase();
       const filtered = q
         ? allBarbers.filter(b =>
@@ -1290,7 +1620,19 @@
             String(b.location_label || "").toLowerCase().includes(q) ||
             String(b.slug_or_code || "").toLowerCase().includes(q)
           )
-        : allBarbers;
+        : allBarbers.slice();
+
+      filtered.sort((a, b) => {
+        const aFav = favSet.has(a.id) ? 1 : 0;
+        const bFav = favSet.has(b.id) ? 1 : 0;
+        if (bFav !== aFav) return bFav - aFav;
+
+        const aLiked = likedSet.has(a.id) ? 1 : 0;
+        const bLiked = likedSet.has(b.id) ? 1 : 0;
+        if (bLiked !== aLiked) return bLiked - aLiked;
+
+        return Number(a.id) - Number(b.id);
+      });
 
       if (!filtered.length) {
         grid.innerHTML = `<div class="sub-brand">لا يوجد صالون مطابق لبحثك "${escapeHtml(q)}".</div>`;
@@ -1299,6 +1641,8 @@
 
       grid.innerHTML = filtered.map(b => {
         const isSelected = barber && barber.id === b.id;
+        const isFav = favSet.has(b.id);
+        const isLiked = likedSet.has(b.id);
         const safeBg = b.cover_image_url ? sanitizeUrl(b.cover_image_url) : "";
         const bannerHtml = safeBg && safeBg !== "#top"
           ? `<img src="${safeBg}" class="salon-banner" alt="${escapeHtml(b.name || "صالون")}" />`
@@ -1309,6 +1653,9 @@
           : `<span class="badge badge-closed">مغلق</span>`;
 
         const locSub = b.location_label ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label)}</div>` : "";
+        const priorityBadge = isFav
+          ? `<span class="badge badge-walkin">⭐ مميزة</span>`
+          : (isLiked ? `<span class="badge badge-serving">👍 معجب بها</span>` : "");
 
         return `
           <div class="salon-icon-card ${isSelected ? "active" : ""}" onclick="selectSalonById(${b.id})">
@@ -1318,7 +1665,16 @@
                 <div class="salon-icon-name">${escapeHtml(b.name || "صالون")}</div>
                 ${openBadge}
               </div>
+              ${priorityBadge ? `<div>${priorityBadge}</div>` : ""}
               ${locSub}
+              <div class="salon-actions-bar">
+                <button type="button" class="mini-action-btn ${isLiked ? "liked" : ""}" onclick="toggleSalonLike(event, ${b.id})">
+                  ${isLiked ? "👍 معجب" : "👍 إعجاب"}
+                </button>
+                <button type="button" class="mini-action-btn ${isFav ? "fav" : ""}" onclick="toggleSalonFavorite(event, ${b.id})">
+                  ${isFav ? "⭐ في المميزة" : "☆ أضف للمميزة"}
+                </button>
+              </div>
             </div>
           </div>
         `;
@@ -1406,6 +1762,7 @@
         document.getElementById("customer-queue-list").innerHTML = "";
         applySalonBackground();
         renderLocationViews();
+        renderBarberRegisteredClients();
         renderAuthState();
         return;
       }
@@ -1438,6 +1795,8 @@
 
       selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
       walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
+      renderCustomerAccountUI();
+      renderBarberRegisteredClients();
       renderAuthState();
       render();
     }
@@ -1763,8 +2122,11 @@
         buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection", true);
 
       const summary = summarizeIds(selectedServiceIds, true);
-      const pct = getLoyaltyDiscountPercent();
-      const discountNote = pct > 0 ? ` • تخفيض الأوفياء ${pct}%` : "";
+      const discInfo = getCurrentCustomerDiscountInfo();
+      const discountNote = discInfo.eligible
+        ? ` • تخفيض مستحق ${discInfo.discountPercent}% (${discInfo.reason})`
+        : "";
+
       document.getElementById("selection-summary").innerText = summary.chosen.length
         ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج${discountNote}`
         : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج${discountNote}`;
@@ -1930,21 +2292,35 @@
 
       const barbList = document.getElementById("barber-queue-list");
       barbList.innerHTML = waiting.length
-        ? waiting.map((item, i) => `
-            <div class="queue-item">
-              <div>
+        ? waiting.map((item, i) => {
+            const cEmail = String(item.customer_email || "").trim().toLowerCase();
+            const cRec = cEmail ? getClientStatsMap(barber.id)[cEmail] : null;
+            const discBadge = cRec
+              ? (() => {
+                  const ev = evaluateClientDiscount(cRec.totalVisits, cRec.visitsSinceDiscount, barber);
+                  return ev.eligible
+                    ? `<span class="badge badge-open">مستفيد من تخفيض ${ev.discountPercent}%</span>`
+                    : `<span class="badge badge-serving">إجمالي: ${cRec.totalVisits} | منذ آخر خصم: ${cRec.visitsSinceDiscount}</span>`;
+                })()
+              : "";
+
+            return `
+              <div class="queue-item">
                 <div>
-                  <strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}
-                  ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}
+                  <div>
+                    <strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}
+                    ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}
+                    ${discBadge}
+                  </div>
+                  <div class="sub-brand">
+                    ${item.selected_services ? escapeHtml(item.selected_services) + " • " : ""}
+                    ${Number(item.total_minutes) || fallbackMin} د • ${Number(item.total_price) || 0} د.ج
+                  </div>
                 </div>
-                <div class="sub-brand">
-                  ${item.selected_services ? escapeHtml(item.selected_services) + " • " : ""}
-                  ${Number(item.total_minutes) || fallbackMin} د • ${Number(item.total_price) || 0} د.ج
-                </div>
+                <button class="btn-danger" onclick="removeEntry(${item.id})">حذف</button>
               </div>
-              <button class="btn-danger" onclick="removeEntry(${item.id})">حذف</button>
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div class="sub-brand">الطابور فارغ حالياً.</div>`;
     }
 
@@ -2093,19 +2469,31 @@
       const fallbackMin = barber.avg_service_minutes || 15;
       const taggedName = customerAccount ? `${name} (حساب)` : `${name} (زائر)`;
 
-      const { data, error } = await db
+      if (customerAccount) {
+        ensureClientRecord(barber.id, customerAccount.email, name);
+      }
+
+      const insertPayload = {
+        barber_id: barber.id,
+        customer_name: taggedName,
+        is_walk_in: false,
+        status: "waiting",
+        selected_services: summary.titles || null,
+        total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
+        total_price: summary.totalPrice
+      };
+
+      let { data, error } = await db
         .from("queue_entries")
-        .insert([{
-          barber_id: barber.id,
-          customer_name: taggedName,
-          is_walk_in: false,
-          status: "waiting",
-          selected_services: summary.titles || null,
-          total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
-          total_price: summary.totalPrice
-        }])
+        .insert([{ ...insertPayload, ...(customerAccount ? { customer_email: customerAccount.email } : {}) }])
         .select()
         .single();
+
+      if (error && customerAccount) {
+        const retry = await db.from("queue_entries").insert([insertPayload]).select().single();
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error) {
         showMsg("customer-msg", "حدث خطأ أثناء الدخول للطابور.");
@@ -2147,6 +2535,7 @@
       if (!barber) return;
       const serving = queueList.find(q => q.status === "serving");
       if (serving) {
+        recordCompletedVisitForClient(serving);
         await db.from("queue_entries").update({ status: "done" }).eq("id", serving.id);
       }
       const nextWaiting = queueList.find(q => q.status === "waiting");
