@@ -18,8 +18,20 @@
       background: #0b1320;
       color: #f8fafc;
       padding: 14px;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      transition: background-image 0.25s ease;
     }
-    .app { max-width: 560px; margin: 0 auto; }
+    body.has-salon-bg::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 19, 32, 0.78);
+      z-index: -1;
+      pointer-events: none;
+    }
+    .app { max-width: 560px; margin: 0 auto; position: relative; }
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -92,6 +104,7 @@
       gap: 8px;
       margin-top: 8px;
       flex-wrap: wrap;
+      align-items: center;
     }
     input, select {
       flex: 1;
@@ -102,6 +115,10 @@
       background: #0b1320;
       color: #fff;
       font-size: 14px;
+    }
+    input[type="file"] {
+      padding: 8px;
+      font-size: 12px;
     }
     button {
       font-family: inherit;
@@ -114,7 +131,7 @@
     .btn-success { background: #16a34a; color: #fff; padding: 10px 14px; }
     .btn-warning { background: #d97706; color: #fff; padding: 9px 12px; }
     .btn-danger { background: #dc2626; color: #fff; padding: 7px 11px; font-size: 12px; }
-    .btn-secondary { background: #334155; color: #fff; padding: 9px 12px; }
+    .btn-secondary { background: #334155; color: #fff; padding: 9px 12px; font-size: 12px; }
     .queue-item, .service-item, .report-item {
       display: flex;
       justify-content: space-between;
@@ -126,6 +143,9 @@
       margin-top: 8px;
       gap: 10px;
     }
+    .service-item {
+      flex-wrap: wrap;
+    }
     .service-option {
       display: flex;
       justify-content: space-between;
@@ -136,15 +156,38 @@
       border-radius: 11px;
       margin-top: 8px;
       cursor: pointer;
+      gap: 8px;
     }
     .service-option.selected {
       border-color: #38bdf8;
       background: rgba(2, 132, 199, 0.14);
     }
+    .service-option.unavailable {
+      opacity: 0.58;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
     .service-left {
       display: flex;
       align-items: center;
       gap: 9px;
+    }
+    .srv-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid #263d5e;
+      flex-shrink: 0;
+      background: #132033;
+    }
+    .bg-preview {
+      width: 100%;
+      height: 110px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid #263d5e;
+      margin-top: 8px;
     }
     .badge {
       display: inline-block;
@@ -157,6 +200,7 @@
     .badge-closed { background: rgba(220, 38, 38, 0.2); color: #f87171; }
     .badge-serving { background: rgba(2, 132, 199, 0.25); color: #38bdf8; }
     .badge-walkin { background: rgba(217, 119, 6, 0.2); color: #fbbf24; }
+    .badge-unavail { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
     .summary-box {
       background: #0b1320;
       border: 1px dashed #2b456b;
@@ -253,7 +297,7 @@
     </div>
 
     <div class="card" style="padding: 10px 14px;">
-      <label class="sub-brand" style="display:block; margin-bottom:6px;">اختر الصالون:</label>
+      <label class="sub-brand" style="display:block; margin-bottom:6px;" id="salon-select-label">اختر الصالون:</label>
       <select id="salon-select" onchange="onSalonChange()"></select>
     </div>
 
@@ -340,7 +384,7 @@
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
             <div>
-              <div class="card-title" style="margin-bottom: 2px;">حساب الحلاق</div>
+              <div class="card-title" style="margin-bottom: 2px;">حساب الحلاق (صالونك فقط)</div>
               <div class="sub-brand" id="logged-barber-email">—</div>
             </div>
             <button class="btn-secondary" onclick="logoutBarber()">تسجيل الخروج</button>
@@ -351,6 +395,18 @@
             <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
           </div>
           <div class="msg" id="barber-msg"></div>
+        </div>
+
+        <!-- صورة خلفية الصالون الخاص بالحلاق -->
+        <div class="card">
+          <div class="card-title">🖼️ صورة خلفية الصالون</div>
+          <div class="sub-brand">تظهر كخلفية خاصة بواجهة صالونك للزبائن.</div>
+          <div class="row">
+            <input type="file" id="salon-bg-file" accept="image/*" />
+            <button class="btn-primary" onclick="uploadSalonBackground()">رفع الخلفية</button>
+            <button class="btn-secondary" onclick="clearSalonBackground()">إزالة الخلفية</button>
+          </div>
+          <img id="salon-bg-preview" class="bg-preview hidden" alt="خلفية الصالون" />
         </div>
 
         <!-- الإحصائيات والتقارير اليومية للحلاق -->
@@ -388,14 +444,18 @@
 
         <!-- إدارة خدمات الحلاق -->
         <div class="card">
-          <div class="card-title">إدارة الخدمات (الوقت والثمن)</div>
+          <div class="card-title" id="service-form-title">إدارة الخدمات (إضافة / تعديل / توفر / صور)</div>
           <div class="row">
             <input type="text" id="service-title-input" placeholder="اسم الخدمة (مثال: حلاقة + لحية)" maxlength="50" />
           </div>
           <div class="row">
             <input type="number" id="service-duration-input" placeholder="المدة بالدقائق (مثال: 20)" min="1" max="300" />
             <input type="number" id="service-price-input" placeholder="الثمن (مثال: 500)" min="0" step="any" />
-            <button class="btn-primary" onclick="addService()">+ حفظ الخدمة</button>
+          </div>
+          <div class="row">
+            <input type="file" id="service-image-file" accept="image/*" />
+            <button class="btn-primary" id="save-service-btn" onclick="saveService()">+ حفظ الخدمة</button>
+            <button class="btn-secondary hidden" id="cancel-edit-btn" onclick="resetServiceForm()">إلغاء التعديل</button>
           </div>
           <div id="barber-services-list"></div>
         </div>
@@ -457,6 +517,7 @@
     const SUPABASE_URL = "https://ntsuvdymkkzmaawqbxcz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_4bDH7Tp_ko7o27rj8Xw3RA_eHTuCgKU";
     const DEFAULT_SLUG = "salon-1";
+    const STORAGE_BUCKET = "ahlaqly-media";
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -478,8 +539,18 @@
     let todayDoneList = [];
     let selectedServiceIds = [];
     let walkinServiceIds = [];
+    let editingServiceId = null;
     let currentUser = null;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
+
+    function getOwnedSalon() {
+      if (!currentUser) return null;
+      return allBarbers.find(b => b.owner_id === currentUser.id) || null;
+    }
+
+    function isServiceAvailable(srv) {
+      return srv.is_available !== false;
+    }
 
     function getActiveAds() {
       return adsList.length ? adsList : FALLBACK_ADS;
@@ -548,7 +619,7 @@
       if (!el) return;
       el.innerText = text;
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.innerText = ""; }, 3500);
+      el._t = setTimeout(() => { el.innerText = ""; }, 4000);
     }
 
     function escapeHtml(str) {
@@ -563,6 +634,63 @@
       return now.toISOString();
     }
 
+    async function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+              if (!blob) return reject(new Error("تعذر ضغط الصورة"));
+              resolve(blob);
+            }, "image/jpeg", quality);
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImageToStorage(file, folderPath) {
+      const compressedBlob = await compressImageFile(file);
+      const filePath = `${folderPath}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const { error } = await db.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, compressedBlob, { contentType: "image/jpeg", upsert: true });
+      if (error) throw error;
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    function applySalonBackground() {
+      const bgUrl = barber?.cover_image_url ? sanitizeUrl(barber.cover_image_url) : "";
+      const previewEl = document.getElementById("salon-bg-preview");
+
+      if (bgUrl && bgUrl !== "#top") {
+        document.body.style.backgroundImage = `url("${bgUrl}")`;
+        document.body.classList.add("has-salon-bg");
+        if (previewEl) {
+          previewEl.src = bgUrl;
+          previewEl.classList.remove("hidden");
+        }
+      } else {
+        document.body.style.backgroundImage = "";
+        document.body.classList.remove("has-salon-bg");
+        if (previewEl) {
+          previewEl.removeAttribute("src");
+          previewEl.classList.add("hidden");
+        }
+      }
+    }
+
     async function initAuthAndData() {
       renderAd();
       const { data: { session } } = await db.auth.getSession();
@@ -570,19 +698,37 @@
 
       db.auth.onAuthStateChange(async (_event, session) => {
         currentUser = session?.user || null;
-        if (currentUser) {
-          const owned = allBarbers.find(b => b.owner_id === currentUser.id);
-          if (owned) {
-            barber = owned;
-            localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
-          }
+        const owned = getOwnedSalon();
+        if (owned) {
+          barber = owned;
+          localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
         }
+        renderSalonSelector();
         renderAuthState();
         await loadBarberDetails();
       });
 
       await Promise.all([loadAds(), loadBarbersList()]);
       await loadBarberDetails();
+    }
+
+    function renderSalonSelector() {
+      const select = document.getElementById("salon-select");
+      const label = document.getElementById("salon-select-label");
+      const owned = getOwnedSalon();
+
+      if (owned) {
+        select.innerHTML = `<option value="${owned.id}" selected>${escapeHtml(owned.name || "صالوني")} (${escapeHtml(owned.slug_or_code || owned.id)})</option>`;
+        select.disabled = true;
+        label.innerText = "صالونك المخصص (مقفل على حسابك):";
+        return;
+      }
+
+      select.disabled = false;
+      label.innerText = "اختر الصالون:";
+      select.innerHTML = allBarbers.map(b =>
+        `<option value="${b.id}" ${barber && b.id === barber.id ? "selected" : ""}>${escapeHtml(b.name || "صالون")} (${escapeHtml(b.slug_or_code || b.id)})</option>`
+      ).join("");
     }
 
     async function loadBarbersList() {
@@ -595,24 +741,21 @@
       if (!allBarbers.length) return;
 
       const savedId = Number(localStorage.getItem("ihligli_selected_barber_id") || 0);
-      if (currentUser) {
-        const owned = allBarbers.find(b => b.owner_id === currentUser.id);
-        if (owned) barber = owned;
-      }
-      if (!barber && savedId) {
+      const owned = getOwnedSalon();
+      if (owned) {
+        barber = owned;
+      } else if (!barber && savedId) {
         barber = allBarbers.find(b => b.id === savedId) || null;
       }
       if (!barber) {
         barber = allBarbers.find(b => b.slug_or_code === DEFAULT_SLUG) || allBarbers[0];
       }
 
-      const select = document.getElementById("salon-select");
-      select.innerHTML = allBarbers.map(b =>
-        `<option value="${b.id}" ${barber && b.id === barber.id ? "selected" : ""}>${escapeHtml(b.name || "صالون")} (${escapeHtml(b.slug_or_code || b.id)})</option>`
-      ).join("");
+      renderSalonSelector();
     }
 
     async function onSalonChange() {
+      if (getOwnedSalon()) return;
       const chosenId = Number(document.getElementById("salon-select").value);
       barber = allBarbers.find(b => b.id === chosenId) || barber;
       if (barber) {
@@ -620,16 +763,19 @@
       }
       selectedServiceIds = [];
       walkinServiceIds = [];
+      resetServiceForm();
       await loadBarberDetails();
     }
 
     async function loadBarberDetails() {
       if (!barber) {
         document.getElementById("barber-name").innerText = "لا يوجد صالون مسجل بعد";
+        applySalonBackground();
         renderAuthState();
         return;
       }
 
+      applySalonBackground();
       const startOfToday = getStartOfTodayIso();
 
       const [{ data: srvData }, { data: qData }, { data: doneData }] = await Promise.all([
@@ -654,8 +800,8 @@
       queueList = qData || [];
       todayDoneList = doneData || [];
 
-      selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id));
-      walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id));
+      selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
+      walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
       renderAuthState();
       render();
     }
@@ -714,7 +860,9 @@
       if (currentUser) {
         authBox.classList.add("hidden");
         dashBox.classList.remove("hidden");
-        document.getElementById("logged-barber-email").innerText = currentUser.email || "";
+        const owned = getOwnedSalon();
+        document.getElementById("logged-barber-email").innerText =
+          `${currentUser.email || ""} ${owned ? "• الصالون: " + (owned.name || owned.id) : ""}`;
       } else {
         authBox.classList.remove("hidden");
         dashBox.classList.add("hidden");
@@ -814,6 +962,7 @@
         barber = owned;
         localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
       }
+      renderSalonSelector();
       await loadBarberDetails();
       showMsg("barber-msg", "تم تسجيل الدخول بنجاح.");
     }
@@ -821,10 +970,14 @@
     async function logoutBarber() {
       await db.auth.signOut();
       currentUser = null;
+      resetServiceForm();
+      renderSalonSelector();
       renderAuthState();
     }
 
     function toggleIdInList(list, id) {
+      const srv = services.find(s => s.id === id);
+      if (!srv || !isServiceAvailable(srv)) return;
       const idx = list.indexOf(id);
       if (idx === -1) list.push(id);
       else list.splice(idx, 1);
@@ -841,7 +994,7 @@
     }
 
     function summarizeIds(idsList) {
-      const chosen = services.filter(s => idsList.includes(s.id));
+      const chosen = services.filter(s => idsList.includes(s.id) && isServiceAvailable(s));
       const totalMinutes = chosen.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
       const totalPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
       return {
@@ -857,14 +1010,21 @@
         return `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
       }
       return services.map(s => {
-        const isSel = idsList.includes(s.id);
+        const available = isServiceAvailable(s);
+        const isSel = available && idsList.includes(s.id);
+        const safeImg = s.image_url ? sanitizeUrl(s.image_url) : "";
+        const thumbHtml = safeImg && safeImg !== "#top"
+          ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />`
+          : "";
+
         return `
-          <div class="service-option ${isSel ? "selected" : ""}" onclick="${handlerName}(${s.id})">
+          <div class="service-option ${isSel ? "selected" : ""} ${!available ? "unavailable" : ""}" ${available ? `onclick="${handlerName}(${s.id})"` : ""}>
             <div class="service-left">
-              <input type="checkbox" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); ${handlerName}(${s.id})" />
+              <input type="checkbox" ${isSel ? "checked" : ""} ${!available ? "disabled" : ""} onclick="event.stopPropagation(); ${handlerName}(${s.id})" />
+              ${thumbHtml}
               <div>
                 <div><strong>${escapeHtml(s.title)}</strong></div>
-                <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة</div>
+                <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة ${!available ? "• <span class='badge badge-unavail'>غير متوفرة مؤقتاً</span>" : ""}</div>
               </div>
             </div>
             <span class="badge badge-serving">${Number(s.price) || 0} د.ج</span>
@@ -893,6 +1053,29 @@
       sumEl.innerText = summary.chosen.length
         ? `خدمات الزبون المباشر: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
         : `خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
+    }
+
+    function startEditService(id) {
+      const srv = services.find(s => s.id === id);
+      if (!srv) return;
+      editingServiceId = srv.id;
+      document.getElementById("service-title-input").value = srv.title || "";
+      document.getElementById("service-duration-input").value = Number(srv.duration_minutes) || 15;
+      document.getElementById("service-price-input").value = Number(srv.price) || 0;
+      document.getElementById("service-form-title").innerText = `تعديل الخدمة: ${srv.title}`;
+      document.getElementById("save-service-btn").innerText = "💾 حفظ التعديل";
+      document.getElementById("cancel-edit-btn").classList.remove("hidden");
+    }
+
+    function resetServiceForm() {
+      editingServiceId = null;
+      document.getElementById("service-title-input").value = "";
+      document.getElementById("service-duration-input").value = "";
+      document.getElementById("service-price-input").value = "";
+      document.getElementById("service-image-file").value = "";
+      document.getElementById("service-form-title").innerText = "إدارة الخدمات (إضافة / تعديل / توفر / صور)";
+      document.getElementById("save-service-btn").innerText = "+ حفظ الخدمة";
+      document.getElementById("cancel-edit-btn").classList.add("hidden");
     }
 
     function render() {
@@ -991,15 +1174,31 @@
 
       const srvListEl = document.getElementById("barber-services-list");
       srvListEl.innerHTML = services.length
-        ? services.map(s => `
-            <div class="service-item">
-              <div>
-                <strong>${escapeHtml(s.title)}</strong>
-                <div class="sub-brand">${Number(s.duration_minutes) || 15} دقيقة • ${Number(s.price) || 0} د.ج</div>
+        ? services.map(s => {
+            const available = isServiceAvailable(s);
+            const safeImg = s.image_url ? sanitizeUrl(s.image_url) : "";
+            const thumbHtml = safeImg && safeImg !== "#top"
+              ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />`
+              : "";
+
+            return `
+              <div class="service-item">
+                <div class="service-left">
+                  ${thumbHtml}
+                  <div>
+                    <strong>${escapeHtml(s.title)}</strong>
+                    ${!available ? `<span class="badge badge-unavail">غير متوفرة مؤقتاً</span>` : `<span class="badge badge-open">متوفرة</span>`}
+                    <div class="sub-brand">${Number(s.duration_minutes) || 15} دقيقة • ${Number(s.price) || 0} د.ج</div>
+                  </div>
+                </div>
+                <div class="row" style="margin-top: 0;">
+                  <button class="btn-secondary" onclick="startEditService(${s.id})">تعديل</button>
+                  <button class="btn-warning" onclick="toggleServiceAvailability(${s.id})">${available ? "إيقاف مؤقت" : "تفعيل"}</button>
+                  <button class="btn-danger" onclick="deleteService(${s.id})">حذف</button>
+                </div>
               </div>
-              <button class="btn-danger" onclick="deleteService(${s.id})">حذف</button>
-            </div>
-          `).join("")
+            `;
+          }).join("")
         : `<div class="sub-brand">أضف خدماتك الأولى مع المدة والثمن ليختار منها الزبائن.</div>`;
 
       const barbList = document.getElementById("barber-queue-list");
@@ -1022,39 +1221,131 @@
         : `<div class="sub-brand">الطابور فارغ حالياً.</div>`;
     }
 
-    async function addService() {
+    async function saveService() {
       if (!barber) return;
       const title = document.getElementById("service-title-input").value.trim();
       const duration = Number(document.getElementById("service-duration-input").value || 15);
       const price = Number(document.getElementById("service-price-input").value || 0);
+      const fileInput = document.getElementById("service-image-file");
+      const file = fileInput.files?.[0];
 
       if (!title) {
         showMsg("barber-msg", "يرجى كتابة اسم الخدمة.");
         return;
       }
 
-      const { error } = await db.from("barber_services").insert([{
+      let imageUrl = null;
+      if (editingServiceId) {
+        const existing = services.find(s => s.id === editingServiceId);
+        imageUrl = existing?.image_url || null;
+      }
+
+      if (file) {
+        try {
+          showMsg("barber-msg", "جاري رفع صورة الخدمة...");
+          imageUrl = await uploadImageToStorage(file, `services/salon-${barber.id}`);
+        } catch (err) {
+          showMsg("barber-msg", `تعذر رفع صورة الخدمة: ${err.message || err}`);
+          return;
+        }
+      }
+
+      const payload = {
         barber_id: barber.id,
         title,
         duration_minutes: duration > 0 ? duration : 15,
-        price: price >= 0 ? price : 0
-      }]);
+        price: price >= 0 ? price : 0,
+        image_url: imageUrl
+      };
 
-      if (error) {
-        showMsg("barber-msg", "تعذر إضافة الخدمة، تأكد من تسجيل الدخول.");
-        return;
+      if (editingServiceId) {
+        const { error } = await db
+          .from("barber_services")
+          .update(payload)
+          .eq("id", editingServiceId)
+          .eq("barber_id", barber.id);
+        if (error) {
+          showMsg("barber-msg", "تعذر تعديل الخدمة، تأكد من الصلاحيات.");
+          return;
+        }
+        showMsg("barber-msg", "تم تعديل الخدمة بنجاح.");
+      } else {
+        payload.is_available = true;
+        const { error } = await db.from("barber_services").insert([payload]);
+        if (error) {
+          showMsg("barber-msg", "تعذر إضافة الخدمة، تأكد من تسجيل الدخول.");
+          return;
+        }
+        showMsg("barber-msg", "تمت إضافة الخدمة بنجاح.");
       }
 
-      document.getElementById("service-title-input").value = "";
-      document.getElementById("service-duration-input").value = "";
-      document.getElementById("service-price-input").value = "";
-      showMsg("barber-msg", "تمت إضافة الخدمة بنجاح.");
+      resetServiceForm();
       await loadBarberDetails();
     }
 
+    async function toggleServiceAvailability(id) {
+      if (!barber) return;
+      const srv = services.find(s => s.id === id);
+      if (!srv) return;
+      const nextAvail = !isServiceAvailable(srv);
+      const { error } = await db
+        .from("barber_services")
+        .update({ is_available: nextAvail })
+        .eq("id", id)
+        .eq("barber_id", barber.id);
+
+      if (!error) {
+        if (!nextAvail) {
+          selectedServiceIds = selectedServiceIds.filter(x => x !== id);
+          walkinServiceIds = walkinServiceIds.filter(x => x !== id);
+        }
+        showMsg("barber-msg", nextAvail ? "تم تفعيل الخدمة للزبائن." : "تم إظهار الخدمة كغير متوفرة مؤقتاً.");
+        await loadBarberDetails();
+      }
+    }
+
     async function deleteService(id) {
-      await db.from("barber_services").delete().eq("id", id);
+      if (!barber) return;
+      await db.from("barber_services").delete().eq("id", id).eq("barber_id", barber.id);
+      if (editingServiceId === id) resetServiceForm();
       await loadBarberDetails();
+    }
+
+    async function uploadSalonBackground() {
+      if (!barber) return;
+      const file = document.getElementById("salon-bg-file").files?.[0];
+      if (!file) {
+        showMsg("barber-msg", "اختر صورة أولاً لوضعها كخلفية للصالون.");
+        return;
+      }
+
+      try {
+        showMsg("barber-msg", "جاري رفع صورة خلفية الصالون...");
+        const url = await uploadImageToStorage(file, `backgrounds/salon-${barber.id}`);
+        const { error } = await db
+          .from("barbers")
+          .update({ cover_image_url: url })
+          .eq("id", barber.id);
+
+        if (error) {
+          showMsg("barber-msg", "تعذر حفظ خلفية الصالون.");
+          return;
+        }
+        barber.cover_image_url = url;
+        document.getElementById("salon-bg-file").value = "";
+        applySalonBackground();
+        showMsg("barber-msg", "تم تحديث خلفية الصالون بنجاح!");
+      } catch (err) {
+        showMsg("barber-msg", `خطأ أثناء رفع الخلفية: ${err.message || err}`);
+      }
+    }
+
+    async function clearSalonBackground() {
+      if (!barber) return;
+      await db.from("barbers").update({ cover_image_url: null }).eq("id", barber.id);
+      barber.cover_image_url = null;
+      applySalonBackground();
+      showMsg("barber-msg", "تمت إزالة خلفية الصالون.");
     }
 
     async function joinQueue() {
