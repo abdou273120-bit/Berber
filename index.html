@@ -85,6 +85,51 @@
       margin-bottom: 10px;
       color: #f8fafc;
     }
+    .salons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .salon-icon-card {
+      background: rgba(11, 19, 32, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .salon-icon-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.65);
+    }
+    .salon-icon-card.active {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.28);
+    }
+    .salon-avatar {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      margin: 0 auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #fff;
+      background: rgba(2, 132, 199, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      object-fit: cover;
+    }
+    .salon-icon-name {
+      font-size: 13px;
+      font-weight: bold;
+      color: #f8fafc;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
     .stats {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -127,19 +172,24 @@
       padding: 8px;
       font-size: 12px;
     }
-    button {
+    button, .map-link-btn {
       font-family: inherit;
       cursor: pointer;
       border: none;
       border-radius: 10px;
       font-weight: bold;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
-    .btn-primary { background: rgba(2, 132, 199, 0.86); color: #fff; padding: 10px 14px; }
-    .btn-success { background: rgba(22, 163, 74, 0.86); color: #fff; padding: 10px 14px; }
-    .btn-warning { background: rgba(217, 119, 6, 0.86); color: #fff; padding: 9px 12px; }
+    .btn-primary, .map-link-btn { background: rgba(2, 132, 199, 0.86); color: #fff; padding: 10px 14px; font-size: 13px; }
+    .btn-success { background: rgba(22, 163, 74, 0.86); color: #fff; padding: 10px 14px; font-size: 13px; }
+    .btn-warning { background: rgba(217, 119, 6, 0.86); color: #fff; padding: 9px 12px; font-size: 13px; }
     .btn-danger { background: rgba(220, 38, 38, 0.86); color: #fff; padding: 7px 11px; font-size: 12px; }
     .btn-secondary { background: rgba(51, 65, 85, 0.82); color: #fff; padding: 9px 12px; font-size: 12px; }
-    .queue-item, .service-item, .report-item {
+    .queue-item, .service-item, .report-item, .location-box {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -149,8 +199,6 @@
       border-radius: 11px;
       margin-top: 8px;
       gap: 10px;
-    }
-    .service-item {
       flex-wrap: wrap;
     }
     .service-option {
@@ -305,11 +353,6 @@
       <span class="badge badge-open" id="queue-status-badge">...</span>
     </div>
 
-    <div class="card" style="padding: 10px 14px;">
-      <label class="sub-brand" style="display:block; margin-bottom:6px;" id="salon-select-label">اختر الصالون:</label>
-      <select id="salon-select" onchange="onSalonChange()"></select>
-    </div>
-
     <div id="sub-alert" class="alert hidden">
       ⚠️ اشتراك الحلاق الشهري منتهٍ حالياً. يرجى تجديد الاشتراك لاستئناف استقبال الطابور.
     </div>
@@ -321,6 +364,25 @@
 
     <!-- واجهة الزبون -->
     <div id="view-customer">
+      <!-- اختيار الصالون على شكل أيقونات -->
+      <div class="card">
+        <div class="card-title">💈 اختر الصالون</div>
+        <div class="sub-brand">اضغط على أيقونة الصالون لعرض خلفيته، خدماته، وموقعه.</div>
+        <div class="salons-grid" id="customer-salons-grid"></div>
+      </div>
+
+      <!-- موقع الصالون المختار للزبون -->
+      <div class="card" id="customer-location-card">
+        <div class="card-title">📍 موقع الصالون</div>
+        <div class="location-box" style="margin-top: 0;">
+          <div>
+            <div id="customer-location-text" style="font-size: 13px;">لم يحدد الحلاق موقع الصالون بعد.</div>
+            <div class="sub-brand" id="customer-coords-text"></div>
+          </div>
+          <a id="customer-map-link" href="#" target="_blank" rel="noopener noreferrer" class="map-link-btn hidden">🗺️ فتح في الخريطة</a>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-title">حالة الطابور الآن</div>
         <div class="stats">
@@ -371,21 +433,31 @@
 
     <!-- لوحة تحكم الحلاق -->
     <div id="view-barber" class="hidden">
+      <!-- تسجيل الدخول أو إنشاء حساب جديد فقط (بدون إظهار صالونات الآخرين) -->
       <div id="barber-auth-box" class="card">
-        <div class="card-title">تسجيل حساب حلاق أو تسجيل الدخول بالإيميل</div>
+        <div class="card-title" id="auth-box-title">تسجيل دخول الحلاق</div>
+        <div class="sub-brand" id="auth-box-subtitle">أدخل بريدك الإلكتروني وكلمة المرور للدخول مباشرة إلى صالونك.</div>
+
         <div class="row">
           <input type="email" id="auth-email" placeholder="البريد الإلكتروني (إيميل الحلاق)" />
         </div>
         <div class="row">
           <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف على الأقل)" />
         </div>
-        <div class="row">
-          <input type="text" id="auth-salon-name" placeholder="اسم الصالون (عند إنشاء حساب جديد)" />
+        <div class="row hidden" id="register-salon-row">
+          <input type="text" id="auth-salon-name" placeholder="اسم صالون الحلاقة الخاص بك" />
         </div>
-        <div class="row">
+
+        <div class="row" id="login-actions-row">
           <button class="btn-primary" onclick="loginBarber()">تسجيل الدخول</button>
-          <button class="btn-success" onclick="registerBarber()">إنشاء حساب حلاق</button>
+          <button class="btn-secondary" onclick="setAuthMode('register')">حساب حلاق جديد؟</button>
         </div>
+
+        <div class="row hidden" id="register-actions-row">
+          <button class="btn-success" onclick="registerBarber()">إنشاء الحساب والصالون</button>
+          <button class="btn-secondary" onclick="setAuthMode('login')">لدي حساب بالفعل</button>
+        </div>
+
         <div class="msg" id="auth-msg"></div>
       </div>
 
@@ -393,7 +465,7 @@
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
             <div>
-              <div class="card-title" style="margin-bottom: 2px;">حساب الحلاق (صالونك فقط)</div>
+              <div class="card-title" style="margin-bottom: 2px;">لوحة تحكم صالونك</div>
               <div class="sub-brand" id="logged-barber-email">—</div>
             </div>
             <button class="btn-secondary" onclick="logoutBarber()">تسجيل الخروج</button>
@@ -404,6 +476,26 @@
             <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
           </div>
           <div class="msg" id="barber-msg"></div>
+        </div>
+
+        <!-- تحديد موقع المحل للحلاق -->
+        <div class="card">
+          <div class="card-title">📍 تحديد موقع الصالون</div>
+          <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون.</div>
+          <div class="row">
+            <button class="btn-success" type="button" onclick="detectCurrentLocation()">📡 تحديد موقعي الآن (GPS)</button>
+          </div>
+          <div class="row">
+            <input type="text" id="salon-location-label" placeholder="وصف الموقع أو الحي (مثال: وسط المدينة قرب البريد)" />
+          </div>
+          <div class="row">
+            <input type="number" step="any" id="salon-location-lat" placeholder="خط العرض (Lat)" />
+            <input type="number" step="any" id="salon-location-lng" placeholder="خط الطول (Lng)" />
+          </div>
+          <div class="row">
+            <input type="url" id="salon-location-url" placeholder="رابط خرائط اختياري (https://maps.google.com/...)" />
+            <button class="btn-primary" type="button" onclick="saveSalonLocation()">💾 حفظ الموقع</button>
+          </div>
         </div>
 
         <!-- صورة خلفية الصالون الخاص بالحلاق -->
@@ -572,6 +664,18 @@
       return "#top";
     }
 
+    function setAuthMode(mode) {
+      const isRegister = mode === "register";
+      document.getElementById("auth-box-title").innerText = isRegister ? "إنشاء حساب حلاق جديد" : "تسجيل دخول الحلاق";
+      document.getElementById("auth-box-subtitle").innerText = isRegister
+        ? "أدخل بيانات حسابك واسم صالونك مرة واحدة لإنشاء مساحتك الخاصة."
+        : "أدخل بريدك الإلكتروني وكلمة المرور للدخول مباشرة إلى صالونك.";
+      document.getElementById("register-salon-row").classList.toggle("hidden", !isRegister);
+      document.getElementById("login-actions-row").classList.toggle("hidden", isRegister);
+      document.getElementById("register-actions-row").classList.toggle("hidden", !isRegister);
+      document.getElementById("auth-msg").innerText = "";
+    }
+
     function renderAd() {
       const list = getActiveAds();
       const ad = list[adIndex % list.length];
@@ -700,6 +804,90 @@
       }
     }
 
+    function renderLocationViews() {
+      const locTextEl = document.getElementById("customer-location-text");
+      const coordsEl = document.getElementById("customer-coords-text");
+      const mapLinkEl = document.getElementById("customer-map-link");
+
+      if (!barber) {
+        locTextEl.innerText = "اختر صالوناً لعرض موقعه.";
+        coordsEl.innerText = "";
+        mapLinkEl.classList.add("hidden");
+        return;
+      }
+
+      const hasLatLng = typeof barber.location_lat === "number" && typeof barber.location_lng === "number" && !Number.isNaN(barber.location_lat) && !Number.isNaN(barber.location_lng);
+      const customUrl = barber.location_url ? sanitizeUrl(barber.location_url) : "#top";
+      const mapHref = customUrl !== "#top"
+        ? customUrl
+        : (hasLatLng ? `https://www.google.com/maps/search/?api=1&query=${barber.location_lat},${barber.location_lng}` : "");
+
+      locTextEl.innerText = barber.location_label
+        ? `📍 ${barber.location_label}`
+        : (hasLatLng ? "موقع الصالون محدد على الخريطة." : "لم يحدد الحلاق موقع الصالون بعد.");
+
+      coordsEl.innerText = hasLatLng
+        ? `الإحداثيات: ${Number(barber.location_lat).toFixed(5)}, ${Number(barber.location_lng).toFixed(5)}`
+        : "";
+
+      if (mapHref) {
+        mapLinkEl.href = mapHref;
+        mapLinkEl.classList.remove("hidden");
+      } else {
+        mapLinkEl.classList.add("hidden");
+      }
+
+      const inpLabel = document.getElementById("salon-location-label");
+      const inpLat = document.getElementById("salon-location-lat");
+      const inpLng = document.getElementById("salon-location-lng");
+      const inpUrl = document.getElementById("salon-location-url");
+      if (inpLabel && document.activeElement !== inpLabel) inpLabel.value = barber.location_label || "";
+      if (inpLat && document.activeElement !== inpLat) inpLat.value = hasLatLng ? barber.location_lat : "";
+      if (inpLng && document.activeElement !== inpLng) inpLng.value = hasLatLng ? barber.location_lng : "";
+      if (inpUrl && document.activeElement !== inpUrl) inpUrl.value = barber.location_url || "";
+    }
+
+    function renderCustomerSalonsGrid() {
+      const grid = document.getElementById("customer-salons-grid");
+      if (!grid) return;
+
+      if (!allBarbers.length) {
+        grid.innerHTML = `<div class="sub-brand">لا توجد صالونات متاحة حالياً.</div>`;
+        return;
+      }
+
+      grid.innerHTML = allBarbers.map(b => {
+        const isSelected = barber && barber.id === b.id;
+        const safeBg = b.cover_image_url ? sanitizeUrl(b.cover_image_url) : "";
+        const avatarHtml = safeBg && safeBg !== "#top"
+          ? `<img src="${safeBg}" class="salon-avatar" alt="${escapeHtml(b.name || "صالون")}" />`
+          : `<div class="salon-avatar">💈</div>`;
+
+        const openBadge = b.subscription_status === "active" && b.is_queue_open
+          ? `<span class="badge badge-open">مفتوح</span>`
+          : `<span class="badge badge-closed">مغلق</span>`;
+
+        return `
+          <div class="salon-icon-card ${isSelected ? "active" : ""}" onclick="selectSalonById(${b.id})">
+            ${avatarHtml}
+            <div class="salon-icon-name">${escapeHtml(b.name || "صالون")}</div>
+            <div>${openBadge}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function selectSalonById(chosenId) {
+      const found = allBarbers.find(b => b.id === Number(chosenId));
+      if (!found) return;
+      barber = found;
+      localStorage.setItem("ihligli_selected_barber_id", String(found.id));
+      selectedServiceIds = [];
+      walkinServiceIds = [];
+      renderCustomerSalonsGrid();
+      await loadBarberDetails();
+    }
+
     async function initAuthAndData() {
       renderAd();
       const { data: { session } } = await db.auth.getSession();
@@ -712,32 +900,13 @@
           barber = owned;
           localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
         }
-        renderSalonSelector();
+        renderCustomerSalonsGrid();
         renderAuthState();
         await loadBarberDetails();
       });
 
       await Promise.all([loadAds(), loadBarbersList()]);
       await loadBarberDetails();
-    }
-
-    function renderSalonSelector() {
-      const select = document.getElementById("salon-select");
-      const label = document.getElementById("salon-select-label");
-      const owned = getOwnedSalon();
-
-      if (owned) {
-        select.innerHTML = `<option value="${owned.id}" selected>${escapeHtml(owned.name || "صالوني")} (${escapeHtml(owned.slug_or_code || owned.id)})</option>`;
-        select.disabled = true;
-        label.innerText = "صالونك المخصص (مقفل على حسابك):";
-        return;
-      }
-
-      select.disabled = false;
-      label.innerText = "اختر الصالون:";
-      select.innerHTML = allBarbers.map(b =>
-        `<option value="${b.id}" ${barber && b.id === barber.id ? "selected" : ""}>${escapeHtml(b.name || "صالون")} (${escapeHtml(b.slug_or_code || b.id)})</option>`
-      ).join("");
     }
 
     async function loadBarbersList() {
@@ -747,7 +916,10 @@
         .order("id", { ascending: true });
 
       allBarbers = data || [];
-      if (!allBarbers.length) return;
+      if (!allBarbers.length) {
+        renderCustomerSalonsGrid();
+        return;
+      }
 
       const savedId = Number(localStorage.getItem("ihligli_selected_barber_id") || 0);
       const owned = getOwnedSalon();
@@ -760,31 +932,20 @@
         barber = allBarbers.find(b => b.slug_or_code === DEFAULT_SLUG) || allBarbers[0];
       }
 
-      renderSalonSelector();
-    }
-
-    async function onSalonChange() {
-      if (getOwnedSalon()) return;
-      const chosenId = Number(document.getElementById("salon-select").value);
-      barber = allBarbers.find(b => b.id === chosenId) || barber;
-      if (barber) {
-        localStorage.setItem("ihligli_selected_barber_id", String(barber.id));
-      }
-      selectedServiceIds = [];
-      walkinServiceIds = [];
-      resetServiceForm();
-      await loadBarberDetails();
+      renderCustomerSalonsGrid();
     }
 
     async function loadBarberDetails() {
       if (!barber) {
         document.getElementById("barber-name").innerText = "لا يوجد صالون مسجل بعد";
         applySalonBackground();
+        renderLocationViews();
         renderAuthState();
         return;
       }
 
       applySalonBackground();
+      renderLocationViews();
       const startOfToday = getStartOfTodayIso();
 
       const [{ data: srvData }, { data: qData }, { data: doneData }] = await Promise.all([
@@ -888,7 +1049,7 @@
         return;
       }
       if (!salonName) {
-        showMsg("auth-msg", "يرجى إدخال اسم الصالون لإنشاء حساب حلاق جديد.");
+        showMsg("auth-msg", "يرجى إدخال اسم صالون الحلاقة الخاص بك.");
         return;
       }
 
@@ -920,7 +1081,7 @@
           localStorage.setItem("ihligli_selected_barber_id", String(createdBarber.id));
           await loadBarbersList();
           await loadBarberDetails();
-          showMsg("barber-msg", "تم إنشاء حساب الحلاق والصالون بنجاح!");
+          showMsg("barber-msg", "تم إنشاء حسابك وصالونك بنجاح!");
           return;
         }
       }
@@ -931,7 +1092,6 @@
     async function loginBarber() {
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
-      const salonName = document.getElementById("auth-salon-name").value.trim();
 
       if (!email || !password) {
         showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
@@ -946,42 +1106,81 @@
 
       const userId = data.user?.id;
       await loadBarbersList();
-      let owned = allBarbers.find(b => b.owner_id === userId);
-      if (!owned && userId) {
-        const slug = `salon-${Date.now().toString().slice(-6)}`;
-        const { data: createdBarber } = await db
-          .from("barbers")
-          .insert([{
-            name: salonName || email.split("@")[0],
-            slug_or_code: slug,
-            owner_id: userId,
-            email,
-            avg_service_minutes: 15,
-            is_queue_open: true,
-            subscription_status: "active"
-          }])
-          .select()
-          .single();
-        if (createdBarber) {
-          owned = createdBarber;
-          await loadBarbersList();
-        }
-      }
+      const owned = allBarbers.find(b => b.owner_id === userId);
       if (owned) {
         barber = owned;
         localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
+        renderCustomerSalonsGrid();
+        await loadBarberDetails();
+        showMsg("barber-msg", `مرحباً بك في صالون ${owned.name || ""}!`);
+      } else {
+        showMsg("auth-msg", "هذا الحساب لا يرتبط بصالون حلاقة بعد.");
       }
-      renderSalonSelector();
-      await loadBarberDetails();
-      showMsg("barber-msg", "تم تسجيل الدخول بنجاح.");
     }
 
     async function logoutBarber() {
       await db.auth.signOut();
       currentUser = null;
       resetServiceForm();
-      renderSalonSelector();
+      setAuthMode("login");
       renderAuthState();
+    }
+
+    function detectCurrentLocation() {
+      if (!navigator.geolocation) {
+        showMsg("barber-msg", "المتصفح أو الجهاز لا يدعم تحديد الموقع GPS.");
+        return;
+      }
+      showMsg("barber-msg", "جاري تحديد موقع المحل...");
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          document.getElementById("salon-location-lat").value = pos.coords.latitude.toFixed(6);
+          document.getElementById("salon-location-lng").value = pos.coords.longitude.toFixed(6);
+          showMsg("barber-msg", "تم التقاط الإحداثيات؛ اضغط حفظ الموقع لتثبيتها.");
+        },
+        err => {
+          showMsg("barber-msg", `تعذر تحديد الموقع: ${err.message}`);
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    async function saveSalonLocation() {
+      if (!barber) return;
+      const label = document.getElementById("salon-location-label").value.trim() || null;
+      const latRaw = document.getElementById("salon-location-lat").value.trim();
+      const lngRaw = document.getElementById("salon-location-lng").value.trim();
+      const urlRaw = document.getElementById("salon-location-url").value.trim() || null;
+
+      const lat = latRaw !== "" ? Number(latRaw) : null;
+      const lng = lngRaw !== "" ? Number(lngRaw) : null;
+
+      if ((lat !== null && Number.isNaN(lat)) || (lng !== null && Number.isNaN(lng))) {
+        showMsg("barber-msg", "تأكد من صحة إحداثيات خط العرض والطول.");
+        return;
+      }
+
+      const { error } = await db
+        .from("barbers")
+        .update({
+          location_label: label,
+          location_lat: lat,
+          location_lng: lng,
+          location_url: urlRaw
+        })
+        .eq("id", barber.id);
+
+      if (error) {
+        showMsg("barber-msg", "تعذر حفظ موقع الصالون.");
+        return;
+      }
+
+      barber.location_label = label;
+      barber.location_lat = lat;
+      barber.location_lng = lng;
+      barber.location_url = urlRaw;
+      renderLocationViews();
+      showMsg("barber-msg", "تم حفظ موقع الصالون بنجاح!");
     }
 
     function toggleIdInList(list, id) {
@@ -1342,6 +1541,7 @@
         }
         barber.cover_image_url = url;
         document.getElementById("salon-bg-file").value = "";
+        renderCustomerSalonsGrid();
         applySalonBackground();
         showMsg("barber-msg", "تم تحديث خلفية الصالون بنجاح!");
       } catch (err) {
@@ -1353,6 +1553,7 @@
       if (!barber) return;
       await db.from("barbers").update({ cover_image_url: null }).eq("id", barber.id);
       barber.cover_image_url = null;
+      renderCustomerSalonsGrid();
       applySalonBackground();
       showMsg("barber-msg", "تمت إزالة خلفية الصالون.");
     }
