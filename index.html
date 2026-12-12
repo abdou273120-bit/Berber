@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>احلقلي — إدارة طوابير الحلاقة</title>
+  <title>احلقلي — إدارة طوابير وخدمات الحلاقة</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
@@ -14,10 +14,7 @@
       color: #f8fafc;
       padding: 14px;
     }
-    .app {
-      max-width: 520px;
-      margin: 0 auto;
-    }
+    .app { max-width: 560px; margin: 0 auto; }
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -27,6 +24,7 @@
       border-radius: 14px;
       border: 1px solid #1e3352;
       margin-bottom: 12px;
+      gap: 8px;
     }
     .brand { font-size: 18px; font-weight: bold; color: #38bdf8; }
     .sub-brand { font-size: 12px; color: #94a3b8; }
@@ -76,15 +74,17 @@
       padding: 10px;
       text-align: center;
     }
-    .stat-num { font-size: 18px; font-weight: bold; color: #38bdf8; }
+    .stat-num { font-size: 17px; font-weight: bold; color: #38bdf8; }
     .stat-label { font-size: 11px; color: #94a3b8; margin-top: 3px; }
     .row {
       display: flex;
       gap: 8px;
       margin-top: 8px;
+      flex-wrap: wrap;
     }
     input, select {
       flex: 1;
+      min-width: 120px;
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid #2b456b;
@@ -99,34 +99,12 @@
       border-radius: 10px;
       font-weight: bold;
     }
-    .btn-primary {
-      background: #0284c7;
-      color: #fff;
-      padding: 10px 14px;
-    }
-    .btn-success {
-      background: #16a34a;
-      color: #fff;
-      padding: 11px 14px;
-      width: 100%;
-    }
-    .btn-warning {
-      background: #d97706;
-      color: #fff;
-      padding: 9px 12px;
-    }
-    .btn-danger {
-      background: #dc2626;
-      color: #fff;
-      padding: 7px 11px;
-      font-size: 12px;
-    }
-    .btn-secondary {
-      background: #334155;
-      color: #fff;
-      padding: 9px 12px;
-    }
-    .queue-item {
+    .btn-primary { background: #0284c7; color: #fff; padding: 10px 14px; }
+    .btn-success { background: #16a34a; color: #fff; padding: 10px 14px; }
+    .btn-warning { background: #d97706; color: #fff; padding: 9px 12px; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 7px 11px; font-size: 12px; }
+    .btn-secondary { background: #334155; color: #fff; padding: 9px 12px; }
+    .queue-item, .service-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -135,6 +113,27 @@
       padding: 10px 12px;
       border-radius: 11px;
       margin-top: 8px;
+      gap: 10px;
+    }
+    .service-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0b1320;
+      border: 1px solid #1e3352;
+      padding: 10px 12px;
+      border-radius: 11px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .service-option.selected {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.14);
+    }
+    .service-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
     }
     .badge {
       display: inline-block;
@@ -147,6 +146,15 @@
     .badge-closed { background: rgba(220, 38, 38, 0.2); color: #f87171; }
     .badge-serving { background: rgba(2, 132, 199, 0.25); color: #38bdf8; }
     .badge-walkin { background: rgba(217, 119, 6, 0.2); color: #fbbf24; }
+    .summary-box {
+      background: #0b1320;
+      border: 1px dashed #2b456b;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
     .alert {
       background: rgba(220, 38, 38, 0.18);
       border: 1px solid #ef4444;
@@ -174,8 +182,13 @@
       <span class="badge badge-open" id="queue-status-badge">...</span>
     </div>
 
+    <div class="card" style="padding: 10px 14px;">
+      <label class="sub-brand" style="display:block; margin-bottom:6px;">اختر الصالون:</label>
+      <select id="salon-select" onchange="onSalonChange()"></select>
+    </div>
+
     <div id="sub-alert" class="alert hidden">
-      ⚠️ اشتراك الحلاق الشهري منتهٍ حالياً. يرجى تجديد الاشتراك لاستئناف استقبال الطوابور.
+      ⚠️ اشتراك الحلاق الشهري منتهٍ حالياً. يرجى تجديد الاشتراك لاستئناف استقبال الطابور.
     </div>
 
     <div class="tabs">
@@ -206,11 +219,19 @@
           <div>
             <div><strong>دورك في الطابور: #<span id="my-pos">—</span></strong></div>
             <div class="sub-brand">الاسم: <span id="my-name">—</span></div>
+            <div class="sub-brand" id="my-services-info"></div>
           </div>
           <button class="btn-danger" onclick="cancelMyTicket()">إلغاء دوري</button>
         </div>
 
         <div id="join-form">
+          <div class="card-title" style="margin-top: 4px;">اختر الخدمة أو الخدمات المطلوبة:</div>
+          <div id="customer-services-list"></div>
+
+          <div class="summary-box" id="selection-summary">
+            الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
+          </div>
+
           <div class="row">
             <input type="text" id="customer-name-input" placeholder="اكتب اسمك للدخول مجاناً..." maxlength="40" />
             <button class="btn-primary" onclick="joinQueue()">دخول الطابور</button>
@@ -227,35 +248,81 @@
 
     <!-- لوحة تحكم الحلاق -->
     <div id="view-barber" class="hidden">
-      <div class="card">
-        <div class="card-title">إدارة المحل والاشتراك</div>
+      <!-- شاشة تسجيل دخول / تسجيل حساب حلاق بالإيميل -->
+      <div id="barber-auth-box" class="card">
+        <div class="card-title">تسجيل حساب حلاق أو تسجيل الدخول بالإيميل</div>
         <div class="row">
-          <button class="btn-warning" id="toggle-queue-btn" onclick="toggleQueue()">تغيير حالة الطابور</button>
-          <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
+          <input type="email" id="auth-email" placeholder="البريد الإلكتروني (إيميل الحلاق)" />
         </div>
-        <div class="msg" id="barber-msg"></div>
+        <div class="row">
+          <input type="password" id="auth-password" placeholder="كلمة المرور (6 أحرف على الأقل)" />
+        </div>
+        <div class="row">
+          <input type="text" id="auth-salon-name" placeholder="اسم الصالون (عند إنشاء حساب جديد)" />
+        </div>
+        <div class="row">
+          <button class="btn-primary" onclick="loginBarber()">تسجيل الدخول</button>
+          <button class="btn-success" onclick="registerBarber()">إنشاء حساب حلاق</button>
+        </div>
+        <div class="msg" id="auth-msg"></div>
       </div>
 
-      <div class="card">
-        <div class="card-title">الزبون الحالي والنداء</div>
-        <div class="queue-item" style="margin-bottom: 10px;">
-          <div>
-            <div class="badge badge-serving">قيد الحلاقة</div>
-            <div style="margin-top: 6px; font-size: 16px; font-weight: bold;" id="barber-serving-name">لا يوجد أحد حالياً</div>
+      <!-- لوحة الحلاق بعد تسجيل الدخول -->
+      <div id="barber-dashboard-box" class="hidden">
+        <div class="card">
+          <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+            <div>
+              <div class="card-title" style="margin-bottom: 2px;">حساب الحلاق</div>
+              <div class="sub-brand" id="logged-barber-email">—</div>
+            </div>
+            <button class="btn-secondary" onclick="logoutBarber()">تسجيل الخروج</button>
           </div>
-          <button class="btn-success" style="width: auto;" onclick="callNextCustomer()">⏭️ الزبون التالي</button>
+
+          <div class="row" style="margin-top: 12px;">
+            <button class="btn-warning" id="toggle-queue-btn" onclick="toggleQueue()">تغيير حالة الطابور</button>
+            <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
+          </div>
+          <div class="msg" id="barber-msg"></div>
         </div>
 
-        <div class="card-title" style="margin-top: 14px;">إضافة زبون حضر للمحل مباشرة</div>
-        <div class="row">
-          <input type="text" id="walkin-name-input" placeholder="اسم الزبون (أو اتركه فارغاً)" maxlength="40" />
-          <button class="btn-primary" onclick="addWalkIn()">+ إضافة</button>
+        <!-- إدارة خدمات الحلاق (الخدمة + الوقت + الثمن) -->
+        <div class="card">
+          <div class="card-title">إدارة الخدمات (الوقت والثمن)</div>
+          <div class="row">
+            <input type="text" id="service-title-input" placeholder="اسم الخدمة (مثال: حلاقة + لحية)" maxlength="50" />
+          </div>
+          <div class="row">
+            <input type="number" id="service-duration-input" placeholder="المدة بالدقائق (مثال: 20)" min="1" max="300" />
+            <input type="number" id="service-price-input" placeholder="الثمن (مثال: 500)" min="0" step="any" />
+            <button class="btn-primary" onclick="addService()">+ حفظ الخدمة</button>
+          </div>
+          <div id="barber-services-list"></div>
         </div>
-      </div>
 
-      <div class="card">
-        <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
-        <div id="barber-queue-list"></div>
+        <!-- النداء وإضافة زبون مباشر -->
+        <div class="card">
+          <div class="card-title">الزبون الحالي والنداء</div>
+          <div class="queue-item" style="margin-bottom: 10px;">
+            <div>
+              <div class="badge badge-serving">قيد الحلاقة</div>
+              <div style="margin-top: 6px; font-size: 16px; font-weight: bold;" id="barber-serving-name">لا يوجد أحد حالياً</div>
+              <div class="sub-brand" id="barber-serving-details"></div>
+            </div>
+            <button class="btn-success" onclick="callNextCustomer()">⏭️ الزبون التالي</button>
+          </div>
+
+          <div class="card-title" style="margin-top: 14px;">إضافة زبون حضر للمحل مباشرة</div>
+          <div class="row">
+            <input type="text" id="walkin-name-input" placeholder="اسم الزبون (أو اتركه فارغاً)" maxlength="40" />
+            <button class="btn-primary" onclick="addWalkIn()">+ إضافة</button>
+          </div>
+        </div>
+
+        <!-- قائمة الانتظار مع الخدمات والأسعار -->
+        <div class="card">
+          <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
+          <div id="barber-queue-list"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -263,12 +330,16 @@
   <script>
     const SUPABASE_URL = "https://ntsuvdymkkzmaawqbxcz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_4bDH7Tp_ko7o27rj8Xw3RA_eHTuCgKU";
-    const BARBER_SLUG = "salon-1";
+    const DEFAULT_SLUG = "salon-1";
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    let allBarbers = [];
     let barber = null;
+    let services = [];
     let queueList = [];
+    let selectedServiceIds = [];
+    let currentUser = null;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
 
     function switchTab(tab) {
@@ -281,33 +352,268 @@
 
     function showMsg(elId, text) {
       const el = document.getElementById(elId);
+      if (!el) return;
       el.innerText = text;
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.innerText = ""; }, 3000);
+      el._t = setTimeout(() => { el.innerText = ""; }, 3500);
     }
 
-    async function loadAll() {
-      const { data: barbers, error: bErr } = await db
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    async function initAuthAndData() {
+      const { data: { session } } = await db.auth.getSession();
+      currentUser = session?.user || null;
+
+      db.auth.onAuthStateChange(async (_event, session) => {
+        currentUser = session?.user || null;
+        if (currentUser) {
+          const owned = allBarbers.find(b => b.owner_id === currentUser.id);
+          if (owned) {
+            barber = owned;
+            localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
+          }
+        }
+        renderAuthState();
+        await loadBarberDetails();
+      });
+
+      await loadBarbersList();
+      await loadBarberDetails();
+    }
+
+    async function loadBarbersList() {
+      const { data } = await db
         .from("barbers")
         .select("*")
-        .eq("slug_or_code", BARBER_SLUG)
-        .limit(1);
+        .order("id", { ascending: true });
 
-      if (bErr || !barbers || !barbers.length) {
-        document.getElementById("barber-name").innerText = "تعذر تحميل بيانات الحلاق";
+      allBarbers = data || [];
+      if (!allBarbers.length) return;
+
+      const savedId = Number(localStorage.getItem("ihligli_selected_barber_id") || 0);
+      if (currentUser) {
+        const owned = allBarbers.find(b => b.owner_id === currentUser.id);
+        if (owned) barber = owned;
+      }
+      if (!barber && savedId) {
+        barber = allBarbers.find(b => b.id === savedId) || null;
+      }
+      if (!barber) {
+        barber = allBarbers.find(b => b.slug_or_code === DEFAULT_SLUG) || allBarbers[0];
+      }
+
+      const select = document.getElementById("salon-select");
+      select.innerHTML = allBarbers.map(b =>
+        `<option value="${b.id}" ${barber && b.id === barber.id ? "selected" : ""}>${escapeHtml(b.name || "صالون")} (${escapeHtml(b.slug_or_code || b.id)})</option>`
+      ).join("");
+    }
+
+    async function onSalonChange() {
+      const chosenId = Number(document.getElementById("salon-select").value);
+      barber = allBarbers.find(b => b.id === chosenId) || barber;
+      if (barber) {
+        localStorage.setItem("ihligli_selected_barber_id", String(barber.id));
+      }
+      selectedServiceIds = [];
+      await loadBarberDetails();
+    }
+
+    async function loadBarberDetails() {
+      if (!barber) {
+        document.getElementById("barber-name").innerText = "لا يوجد صالون مسجل بعد";
+        renderAuthState();
         return;
       }
-      barber = barbers[0];
 
-      const { data: entries } = await db
-        .from("queue_entries")
-        .select("*")
-        .eq("barber_id", barber.id)
-        .in("status", ["waiting", "serving"])
-        .order("created_at", { ascending: true });
+      const [{ data: srvData }, { data: qData }] = await Promise.all([
+        db.from("barber_services")
+          .select("*")
+          .eq("barber_id", barber.id)
+          .order("id", { ascending: true }),
+        db.from("queue_entries")
+          .select("*")
+          .eq("barber_id", barber.id)
+          .in("status", ["waiting", "serving"])
+          .order("created_at", { ascending: true })
+      ]);
 
-      queueList = entries || [];
+      services = srvData || [];
+      queueList = qData || [];
+
+      selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id));
+      renderAuthState();
       render();
+    }
+
+    function renderAuthState() {
+      const authBox = document.getElementById("barber-auth-box");
+      const dashBox = document.getElementById("barber-dashboard-box");
+
+      if (currentUser) {
+        authBox.classList.add("hidden");
+        dashBox.classList.remove("hidden");
+        document.getElementById("logged-barber-email").innerText = currentUser.email || "";
+      } else {
+        authBox.classList.remove("hidden");
+        dashBox.classList.add("hidden");
+      }
+    }
+
+    async function registerBarber() {
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const salonName = document.getElementById("auth-salon-name").value.trim();
+
+      if (!email || !password) {
+        showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+        return;
+      }
+      if (!salonName) {
+        showMsg("auth-msg", "يرجى إدخال اسم الصالون لإنشاء حساب حلاق جديد.");
+        return;
+      }
+
+      const { data, error } = await db.auth.signUp({ email, password });
+      if (error) {
+        showMsg("auth-msg", `تعذر التسجيل: ${error.message}`);
+        return;
+      }
+
+      const userId = data.user?.id;
+      if (userId && data.session) {
+        const slug = `salon-${Date.now().toString().slice(-6)}`;
+        const { data: createdBarber, error: bErr } = await db
+          .from("barbers")
+          .insert([{
+            name: salonName,
+            slug_or_code: slug,
+            owner_id: userId,
+            email,
+            avg_service_minutes: 15,
+            is_queue_open: true,
+            subscription_status: "active"
+          }])
+          .select()
+          .single();
+
+        if (!bErr && createdBarber) {
+          barber = createdBarber;
+          localStorage.setItem("ihligli_selected_barber_id", String(createdBarber.id));
+          await loadBarbersList();
+          await loadBarberDetails();
+          showMsg("barber-msg", "تم إنشاء حساب الحلاق والصالون بنجاح!");
+          return;
+        }
+      }
+
+      showMsg("auth-msg", "تم إرسال رابط التفعيل إلى بريدك الإلكتروني (أو قم بتسجيل الدخول بعد التفعيل).");
+    }
+
+    async function loginBarber() {
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const salonName = document.getElementById("auth-salon-name").value.trim();
+
+      if (!email || !password) {
+        showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+        return;
+      }
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        showMsg("auth-msg", `خطأ في تسجيل الدخول: ${error.message}`);
+        return;
+      }
+
+      const userId = data.user?.id;
+      await loadBarbersList();
+      let owned = allBarbers.find(b => b.owner_id === userId);
+      if (!owned && userId) {
+        const slug = `salon-${Date.now().toString().slice(-6)}`;
+        const { data: createdBarber } = await db
+          .from("barbers")
+          .insert([{
+            name: salonName || email.split("@")[0],
+            slug_or_code: slug,
+            owner_id: userId,
+            email,
+            avg_service_minutes: 15,
+            is_queue_open: true,
+            subscription_status: "active"
+          }])
+          .select()
+          .single();
+        if (createdBarber) {
+          owned = createdBarber;
+          await loadBarbersList();
+        }
+      }
+      if (owned) {
+        barber = owned;
+        localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
+      }
+      await loadBarberDetails();
+      showMsg("barber-msg", "تم تسجيل الدخول بنجاح.");
+    }
+
+    async function logoutBarber() {
+      await db.auth.signOut();
+      currentUser = null;
+      renderAuthState();
+    }
+
+    function toggleServiceSelection(serviceId) {
+      const idx = selectedServiceIds.indexOf(serviceId);
+      if (idx === -1) {
+        selectedServiceIds.push(serviceId);
+      } else {
+        selectedServiceIds.splice(idx, 1);
+      }
+      renderCustomerServices();
+    }
+
+    function getSelectedServicesSummary() {
+      const chosen = services.filter(s => selectedServiceIds.includes(s.id));
+      const totalMinutes = chosen.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
+      const totalPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+      return {
+        chosen,
+        titles: chosen.map(s => s.title).join(" + "),
+        totalMinutes,
+        totalPrice
+      };
+    }
+
+    function renderCustomerServices() {
+      const listEl = document.getElementById("customer-services-list");
+      if (!services.length) {
+        listEl.innerHTML = `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
+      } else {
+        listEl.innerHTML = services.map(s => {
+          const isSel = selectedServiceIds.includes(s.id);
+          return `
+            <div class="service-option ${isSel ? "selected" : ""}" onclick="toggleServiceSelection(${s.id})">
+              <div class="service-left">
+                <input type="checkbox" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); toggleServiceSelection(${s.id})" />
+                <div>
+                  <div><strong>${escapeHtml(s.title)}</strong></div>
+                  <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة</div>
+                </div>
+              </div>
+              <span class="badge badge-serving">${Number(s.price) || 0} د.ج</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const summary = getSelectedServicesSummary();
+      document.getElementById("selection-summary").innerText = summary.chosen.length
+        ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
+        : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
     }
 
     function render() {
@@ -333,24 +639,32 @@
 
       const serving = queueList.find(q => q.status === "serving");
       const waiting = queueList.filter(q => q.status === "waiting");
-      const avgMin = barber.avg_service_minutes || 15;
+      const fallbackMin = barber.avg_service_minutes || 15;
+      const totalWaitingMinutes = waiting.reduce((sum, q) => sum + (Number(q.total_minutes) || fallbackMin), 0);
 
       document.getElementById("now-serving").innerText = serving ? serving.customer_name : "لا أحد";
       document.getElementById("waiting-count").innerText = waiting.length;
-      document.getElementById("est-wait").innerText = `${waiting.length * avgMin} د`;
+      document.getElementById("est-wait").innerText = `${totalWaitingMinutes} د`;
+
+      renderCustomerServices();
 
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
         const isServingMe = serving && serving.id === myTicketId;
         if (idx !== -1) {
+          const item = waiting[idx];
+          const myWaitBefore = waiting.slice(0, idx).reduce((s, q) => s + (Number(q.total_minutes) || fallbackMin), 0);
           document.getElementById("my-ticket-box").classList.remove("hidden");
           document.getElementById("my-pos").innerText = idx + 1;
-          document.getElementById("my-name").innerText = waiting[idx].customer_name;
+          document.getElementById("my-name").innerText = item.customer_name;
+          document.getElementById("my-services-info").innerText =
+            `${item.selected_services ? "الخدمات: " + item.selected_services + " • " : ""}الانتظار التقريبي: ${myWaitBefore} د • السعر: ${Number(item.total_price) || 0} د.ج`;
           document.getElementById("join-form").classList.add("hidden");
         } else if (isServingMe) {
           document.getElementById("my-ticket-box").classList.remove("hidden");
           document.getElementById("my-pos").innerText = "دورك الآن ✂️";
           document.getElementById("my-name").innerText = serving.customer_name;
+          document.getElementById("my-services-info").innerText = serving.selected_services ? `الخدمات: ${serving.selected_services}` : "";
           document.getElementById("join-form").classList.add("hidden");
         } else {
           myTicketId = null;
@@ -364,29 +678,63 @@
       }
 
       const custList = document.getElementById("customer-queue-list");
+      let cumulativeMin = 0;
       custList.innerHTML = waiting.length
-        ? waiting.map((item, i) => `
-            <div class="queue-item">
-              <div><strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}</div>
-              <span class="sub-brand">≈ ${(i + 1) * avgMin} د</span>
-            </div>
-          `).join("")
+        ? waiting.map((item, i) => {
+            const mins = Number(item.total_minutes) || fallbackMin;
+            const info = item.selected_services ? `${escapeHtml(item.selected_services)} • ${Number(item.total_price) || 0} د.ج` : `${mins} د`;
+            const html = `
+              <div class="queue-item">
+                <div>
+                  <div><strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}</div>
+                  <div class="sub-brand">${info}</div>
+                </div>
+                <span class="sub-brand">≈ ${cumulativeMin} د</span>
+              </div>
+            `;
+            cumulativeMin += mins;
+            return html;
+          }).join("")
         : `<div class="sub-brand">لا يوجد زبائن في الانتظار حالياً.</div>`;
 
+      // لوحة الحلاق
       document.getElementById("barber-serving-name").innerText = serving
         ? `${serving.customer_name} ${serving.is_walk_in ? "(محل)" : ""}`
         : "لا يوجد أحد حالياً";
+      document.getElementById("barber-serving-details").innerText = serving
+        ? `${serving.selected_services ? "الخدمات: " + serving.selected_services + " • " : ""}المدة: ${Number(serving.total_minutes) || fallbackMin} د • السعر: ${Number(serving.total_price) || 0} د.ج`
+        : "";
+
       document.getElementById("barber-waiting-total").innerText = waiting.length;
       document.getElementById("toggle-queue-btn").innerText = barber.is_queue_open ? "🔒 إغلاق الطابور" : "🔓 فتح الطابور";
       document.getElementById("toggle-sub-btn").innerText = subActive ? "اشتراك: نشط" : "اشتراك: منتهٍ";
+
+      const srvListEl = document.getElementById("barber-services-list");
+      srvListEl.innerHTML = services.length
+        ? services.map(s => `
+            <div class="service-item">
+              <div>
+                <strong>${escapeHtml(s.title)}</strong>
+                <div class="sub-brand">${Number(s.duration_minutes) || 15} دقيقة • ${Number(s.price) || 0} د.ج</div>
+              </div>
+              <button class="btn-danger" onclick="deleteService(${s.id})">حذف</button>
+            </div>
+          `).join("")
+        : `<div class="sub-brand">أضف خدماتك الأولى مع المدة والثمن ليختار منها الزبائن.</div>`;
 
       const barbList = document.getElementById("barber-queue-list");
       barbList.innerHTML = waiting.length
         ? waiting.map((item, i) => `
             <div class="queue-item">
               <div>
-                <strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}
-                ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}
+                <div>
+                  <strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}
+                  ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}
+                </div>
+                <div class="sub-brand">
+                  ${item.selected_services ? escapeHtml(item.selected_services) + " • " : ""}
+                  ${Number(item.total_minutes) || fallbackMin} د • ${Number(item.total_price) || 0} د.ج
+                </div>
               </div>
               <button class="btn-danger" onclick="removeEntry(${item.id})">حذف</button>
             </div>
@@ -394,10 +742,39 @@
         : `<div class="sub-brand">الطابور فارغ حالياً.</div>`;
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[s]));
+    async function addService() {
+      if (!barber) return;
+      const title = document.getElementById("service-title-input").value.trim();
+      const duration = Number(document.getElementById("service-duration-input").value || 15);
+      const price = Number(document.getElementById("service-price-input").value || 0);
+
+      if (!title) {
+        showMsg("barber-msg", "يرجى كتابة اسم الخدمة.");
+        return;
+      }
+
+      const { error } = await db.from("barber_services").insert([{
+        barber_id: barber.id,
+        title,
+        duration_minutes: duration > 0 ? duration : 15,
+        price: price >= 0 ? price : 0
+      }]);
+
+      if (error) {
+        showMsg("barber-msg", "تعذر إضافة الخدمة، تأكد من تسجيل الدخول.");
+        return;
+      }
+
+      document.getElementById("service-title-input").value = "";
+      document.getElementById("service-duration-input").value = "";
+      document.getElementById("service-price-input").value = "";
+      showMsg("barber-msg", "تمت إضافة الخدمة بنجاح.");
+      await loadBarberDetails();
+    }
+
+    async function deleteService(id) {
+      await db.from("barber_services").delete().eq("id", id);
+      await loadBarberDetails();
     }
 
     async function joinQueue() {
@@ -411,9 +788,21 @@
         showMsg("customer-msg", "يرجى كتابة اسمك أولاً.");
         return;
       }
+
+      const summary = getSelectedServicesSummary();
+      const fallbackMin = barber.avg_service_minutes || 15;
+
       const { data, error } = await db
         .from("queue_entries")
-        .insert([{ barber_id: barber.id, customer_name: name, is_walk_in: false, status: "waiting" }])
+        .insert([{
+          barber_id: barber.id,
+          customer_name: name,
+          is_walk_in: false,
+          status: "waiting",
+          selected_services: summary.titles || null,
+          total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
+          total_price: summary.totalPrice
+        }])
         .select()
         .single();
 
@@ -424,8 +813,9 @@
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
       input.value = "";
-      showMsg("customer-msg", "تم تسجيل دورك بنجاح!");
-      await loadAll();
+      selectedServiceIds = [];
+      showMsg("customer-msg", "تم تسجيل دورك مع الخدمات المختارة بنجاح!");
+      await loadBarberDetails();
     }
 
     async function cancelMyTicket() {
@@ -433,14 +823,14 @@
       await db.from("queue_entries").update({ status: "cancelled" }).eq("id", myTicketId);
       myTicketId = null;
       localStorage.removeItem("ihligli_ticket_id");
-      await loadAll();
+      await loadBarberDetails();
     }
 
     async function toggleQueue() {
       if (!barber) return;
       await db.from("barbers").update({ is_queue_open: !barber.is_queue_open }).eq("id", barber.id);
       showMsg("barber-msg", "تم تحديث حالة الطابور.");
-      await loadAll();
+      await loadBarberDetails();
     }
 
     async function toggleSubscription() {
@@ -448,7 +838,7 @@
       const nextStatus = barber.subscription_status === "active" ? "expired" : "active";
       await db.from("barbers").update({ subscription_status: nextStatus }).eq("id", barber.id);
       showMsg("barber-msg", `تم تغيير الاشتراك إلى: ${nextStatus}`);
-      await loadAll();
+      await loadBarberDetails();
     }
 
     async function callNextCustomer() {
@@ -461,32 +851,41 @@
       if (nextWaiting) {
         await db.from("queue_entries").update({ status: "serving" }).eq("id", nextWaiting.id);
       }
-      await loadAll();
+      await loadBarberDetails();
     }
 
     async function addWalkIn() {
       if (!barber) return;
       const input = document.getElementById("walkin-name-input");
       const name = input.value.trim() || "زبون محل";
-      await db.from("queue_entries").insert([
-        { barber_id: barber.id, customer_name: name, is_walk_in: true, status: "waiting" }
-      ]);
+      await db.from("queue_entries").insert([{
+        barber_id: barber.id,
+        customer_name: name,
+        is_walk_in: true,
+        status: "waiting",
+        total_minutes: barber.avg_service_minutes || 15,
+        total_price: 0
+      }]);
       input.value = "";
       showMsg("barber-msg", `تمت إضافة "${name}" إلى الطابور.`);
-      await loadAll();
+      await loadBarberDetails();
     }
 
     async function removeEntry(id) {
       await db.from("queue_entries").update({ status: "cancelled" }).eq("id", id);
-      await loadAll();
+      await loadBarberDetails();
     }
 
-    db.channel("queue-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "queue_entries" }, () => loadAll())
-      .on("postgres_changes", { event: "*", schema: "public", table: "barbers" }, () => loadAll())
+    db.channel("ihligli-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "queue_entries" }, () => loadBarberDetails())
+      .on("postgres_changes", { event: "*", schema: "public", table: "barber_services" }, () => loadBarberDetails())
+      .on("postgres_changes", { event: "*", schema: "public", table: "barbers" }, async () => {
+        await loadBarbersList();
+        await loadBarberDetails();
+      })
       .subscribe();
 
-    loadAll();
+    initAuthAndData();
   </script>
 </body>
 </html>
