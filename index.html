@@ -67,6 +67,12 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+    .stats-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
     .stat-box {
       background: #0b1320;
       border: 1px solid #1e3352;
@@ -74,7 +80,7 @@
       padding: 10px;
       text-align: center;
     }
-    .stat-num { font-size: 17px; font-weight: bold; color: #38bdf8; }
+    .stat-num { font-size: 16px; font-weight: bold; color: #38bdf8; }
     .stat-label { font-size: 11px; color: #94a3b8; margin-top: 3px; }
     .row {
       display: flex;
@@ -104,7 +110,7 @@
     .btn-warning { background: #d97706; color: #fff; padding: 9px 12px; }
     .btn-danger { background: #dc2626; color: #fff; padding: 7px 11px; font-size: 12px; }
     .btn-secondary { background: #334155; color: #fff; padding: 9px 12px; }
-    .queue-item, .service-item {
+    .queue-item, .service-item, .report-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -154,6 +160,53 @@
       margin-top: 10px;
       font-size: 13px;
       color: #e2e8f0;
+    }
+    .report-highlight {
+      background: #0b1320;
+      border: 1px solid #1e3352;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .ad-footer {
+      background: #101b2c;
+      border: 1px solid #1d314d;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-top: 14px;
+      margin-bottom: 18px;
+    }
+    .ad-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .ad-tag {
+      font-size: 10px;
+      color: #94a3b8;
+      background: #0b1320;
+      border: 1px solid #243b5c;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .ad-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #0b1320;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid #1a2d47;
+    }
+    .ad-link {
+      color: #38bdf8;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
     }
     .alert {
       background: rgba(220, 38, 38, 0.18);
@@ -248,7 +301,6 @@
 
     <!-- لوحة تحكم الحلاق -->
     <div id="view-barber" class="hidden">
-      <!-- شاشة تسجيل دخول / تسجيل حساب حلاق بالإيميل -->
       <div id="barber-auth-box" class="card">
         <div class="card-title">تسجيل حساب حلاق أو تسجيل الدخول بالإيميل</div>
         <div class="row">
@@ -267,7 +319,6 @@
         <div class="msg" id="auth-msg"></div>
       </div>
 
-      <!-- لوحة الحلاق بعد تسجيل الدخول -->
       <div id="barber-dashboard-box" class="hidden">
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
@@ -285,7 +336,40 @@
           <div class="msg" id="barber-msg"></div>
         </div>
 
-        <!-- إدارة خدمات الحلاق (الخدمة + الوقت + الثمن) -->
+        <!-- الإحصائيات والتقارير اليومية للحلاق -->
+        <div class="card">
+          <div class="card-title">📊 إحصائيات وتقارير اليوم</div>
+          <div class="stats">
+            <div class="stat-box">
+              <div class="stat-num" id="rep-done-count">0</div>
+              <div class="stat-label">زبائن منجزون</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="rep-revenue">0 د.ج</div>
+              <div class="stat-label">مدخول اليوم</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="rep-minutes">0 د</div>
+              <div class="stat-label">وقت العمل</div>
+            </div>
+          </div>
+          <div class="stats-2">
+            <div class="stat-box">
+              <div class="stat-num" style="font-size:14px;" id="rep-top-service">—</div>
+              <div class="stat-label">الخدمة الأكثر طلباً</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" style="font-size:14px;" id="rep-walkin-ratio">0 / 0</div>
+              <div class="stat-label">حضور مباشر / أونلاين</div>
+            </div>
+          </div>
+          <div class="report-highlight" id="rep-summary-text">
+            لا توجد طلبات منجزة لليوم بعد.
+          </div>
+          <div id="rep-recent-list"></div>
+        </div>
+
+        <!-- إدارة خدمات الحلاق -->
         <div class="card">
           <div class="card-title">إدارة الخدمات (الوقت والثمن)</div>
           <div class="row">
@@ -325,13 +409,28 @@
           </div>
         </div>
 
-        <!-- قائمة الانتظار مع الخدمات والأسعار -->
+        <!-- قائمة الانتظار -->
         <div class="card">
           <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
           <div id="barber-queue-list"></div>
         </div>
       </div>
     </div>
+
+    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق -->
+    <footer class="ad-footer" aria-label="مساحة إعلانية">
+      <div class="ad-header">
+        <span class="ad-tag">إعلان</span>
+        <span class="sub-brand" id="ad-counter">1 / 2</span>
+      </div>
+      <div class="ad-card" id="ad-slot">
+        <div>
+          <div style="font-size: 13px; font-weight: bold;" id="ad-title">مستلزمات وعناية الحلاقة</div>
+          <div class="sub-brand" id="ad-desc">أدوات حلاقة ومنتجات عناية باللحية والشعر بجودة عالية.</div>
+        </div>
+        <a href="#top" class="ad-link" id="ad-cta" onclick="nextAd(event)">إعلان آخر ←</a>
+      </div>
+    </footer>
   </div>
 
   <script>
@@ -341,14 +440,45 @@
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const SPONSOR_ADS = [
+      {
+        title: "مستلزمات وعناية الحلاقة",
+        desc: "شفرات، ماكينات، ومنتجات عناية باللحية والشعر للصالونات والأفراد.",
+        cta: "تبديل الإعلان",
+        href: "#"
+      },
+      {
+        title: "أعلن لنشاطك التجاري هنا",
+        desc: "وصل إعلانك لزبائن الصالونات يومياً بشكل هادئ ومباشر.",
+        cta: "تبديل الإعلان",
+        href: "#"
+      }
+    ];
+
+    let adIndex = 0;
     let allBarbers = [];
     let barber = null;
     let services = [];
     let queueList = [];
+    let todayDoneList = [];
     let selectedServiceIds = [];
     let walkinServiceIds = [];
     let currentUser = null;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
+
+    function renderAd() {
+      const ad = SPONSOR_ADS[adIndex % SPONSOR_ADS.length];
+      document.getElementById("ad-title").innerText = ad.title;
+      document.getElementById("ad-desc").innerText = ad.desc;
+      document.getElementById("ad-cta").innerText = ad.cta;
+      document.getElementById("ad-counter").innerText = `${(adIndex % SPONSOR_ADS.length) + 1} / ${SPONSOR_ADS.length}`;
+    }
+
+    function nextAd(e) {
+      if (e) e.preventDefault();
+      adIndex = (adIndex + 1) % SPONSOR_ADS.length;
+      renderAd();
+    }
 
     function switchTab(tab) {
       const isCust = tab === "customer";
@@ -372,7 +502,14 @@
       }[s]));
     }
 
+    function getStartOfTodayIso() {
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      return now.toISOString();
+    }
+
     async function initAuthAndData() {
+      renderAd();
       const { data: { session } } = await db.auth.getSession();
       currentUser = session?.user || null;
 
@@ -438,7 +575,9 @@
         return;
       }
 
-      const [{ data: srvData }, { data: qData }] = await Promise.all([
+      const startOfToday = getStartOfTodayIso();
+
+      const [{ data: srvData }, { data: qData }, { data: doneData }] = await Promise.all([
         db.from("barber_services")
           .select("*")
           .eq("barber_id", barber.id)
@@ -447,16 +586,70 @@
           .select("*")
           .eq("barber_id", barber.id)
           .in("status", ["waiting", "serving"])
-          .order("created_at", { ascending: true })
+          .order("created_at", { ascending: true }),
+        db.from("queue_entries")
+          .select("*")
+          .eq("barber_id", barber.id)
+          .eq("status", "done")
+          .gte("created_at", startOfToday)
+          .order("created_at", { ascending: false })
       ]);
 
       services = srvData || [];
       queueList = qData || [];
+      todayDoneList = doneData || [];
 
       selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id));
       walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id));
       renderAuthState();
       render();
+    }
+
+    function renderReports() {
+      const fallbackMin = barber?.avg_service_minutes || 15;
+      const doneCount = todayDoneList.length;
+      const totalRevenue = todayDoneList.reduce((acc, item) => acc + (Number(item.total_price) || 0), 0);
+      const totalMinutes = todayDoneList.reduce((acc, item) => acc + (Number(item.total_minutes) || fallbackMin), 0);
+      const walkinCount = todayDoneList.filter(item => item.is_walk_in).length;
+      const onlineCount = doneCount - walkinCount;
+
+      const serviceCounts = {};
+      todayDoneList.forEach(item => {
+        if (!item.selected_services) return;
+        item.selected_services.split("+").map(s => s.trim()).filter(Boolean).forEach(srv => {
+          serviceCounts[srv] = (serviceCounts[srv] || 0) + 1;
+        });
+      });
+
+      let topService = "—";
+      let maxCount = 0;
+      Object.entries(serviceCounts).forEach(([name, count]) => {
+        if (count > maxCount) {
+          maxCount = count;
+          topService = `${name} (${count})`;
+        }
+      });
+
+      document.getElementById("rep-done-count").innerText = doneCount;
+      document.getElementById("rep-revenue").innerText = `${totalRevenue} د.ج`;
+      document.getElementById("rep-minutes").innerText = `${totalMinutes} د`;
+      document.getElementById("rep-top-service").innerText = topService;
+      document.getElementById("rep-walkin-ratio").innerText = `${walkinCount} / ${onlineCount}`;
+
+      document.getElementById("rep-summary-text").innerText = doneCount
+        ? `تقرير اليوم: تم إتمام ${doneCount} حلاقة بإجمالي ${totalRevenue} د.ج خلال ${totalMinutes} دقيقة.`
+        : `لا توجد طلبات منجزة لليوم بعد؛ ابدأ بالنداء على الزبائن لظهور تقارير اليوم.`;
+
+      const recentEl = document.getElementById("rep-recent-list");
+      recentEl.innerHTML = todayDoneList.slice(0, 5).map(item => `
+        <div class="report-item">
+          <div>
+            <strong>${escapeHtml(item.customer_name)}</strong>
+            <div class="sub-brand">${item.selected_services ? escapeHtml(item.selected_services) : "خدمة عامة"}</div>
+          </div>
+          <span class="sub-brand">${Number(item.total_price) || 0} د.ج • ${Number(item.total_minutes) || fallbackMin} د</span>
+        </div>
+      `).join("");
     }
 
     function renderAuthState() {
@@ -679,6 +872,7 @@
 
       renderCustomerServices();
       renderWalkinServices();
+      renderReports();
 
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
