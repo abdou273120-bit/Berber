@@ -299,7 +299,7 @@
           <div id="barber-services-list"></div>
         </div>
 
-        <!-- النداء وإضافة زبون مباشر -->
+        <!-- النداء وإضافة زبون مباشر مع اختيار الخدمات -->
         <div class="card">
           <div class="card-title">الزبون الحالي والنداء</div>
           <div class="queue-item" style="margin-bottom: 10px;">
@@ -312,6 +312,13 @@
           </div>
 
           <div class="card-title" style="margin-top: 14px;">إضافة زبون حضر للمحل مباشرة</div>
+          <div class="sub-brand" style="margin-bottom: 4px;">اختر الخدمة أو الخدمات المطلوبة لهذا الزبون:</div>
+          <div id="walkin-services-list"></div>
+
+          <div class="summary-box" id="walkin-summary">
+            خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
+          </div>
+
           <div class="row">
             <input type="text" id="walkin-name-input" placeholder="اسم الزبون (أو اتركه فارغاً)" maxlength="40" />
             <button class="btn-primary" onclick="addWalkIn()">+ إضافة</button>
@@ -339,6 +346,7 @@
     let services = [];
     let queueList = [];
     let selectedServiceIds = [];
+    let walkinServiceIds = [];
     let currentUser = null;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
 
@@ -419,6 +427,7 @@
         localStorage.setItem("ihligli_selected_barber_id", String(barber.id));
       }
       selectedServiceIds = [];
+      walkinServiceIds = [];
       await loadBarberDetails();
     }
 
@@ -445,6 +454,7 @@
       queueList = qData || [];
 
       selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id));
+      walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id));
       renderAuthState();
       render();
     }
@@ -566,18 +576,24 @@
       renderAuthState();
     }
 
+    function toggleIdInList(list, id) {
+      const idx = list.indexOf(id);
+      if (idx === -1) list.push(id);
+      else list.splice(idx, 1);
+    }
+
     function toggleServiceSelection(serviceId) {
-      const idx = selectedServiceIds.indexOf(serviceId);
-      if (idx === -1) {
-        selectedServiceIds.push(serviceId);
-      } else {
-        selectedServiceIds.splice(idx, 1);
-      }
+      toggleIdInList(selectedServiceIds, serviceId);
       renderCustomerServices();
     }
 
-    function getSelectedServicesSummary() {
-      const chosen = services.filter(s => selectedServiceIds.includes(s.id));
+    function toggleWalkinServiceSelection(serviceId) {
+      toggleIdInList(walkinServiceIds, serviceId);
+      renderWalkinServices();
+    }
+
+    function summarizeIds(idsList) {
+      const chosen = services.filter(s => idsList.includes(s.id));
       const totalMinutes = chosen.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
       const totalPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
       return {
@@ -588,32 +604,47 @@
       };
     }
 
-    function renderCustomerServices() {
-      const listEl = document.getElementById("customer-services-list");
+    function buildServicePickerHtml(idsList, handlerName) {
       if (!services.length) {
-        listEl.innerHTML = `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
-      } else {
-        listEl.innerHTML = services.map(s => {
-          const isSel = selectedServiceIds.includes(s.id);
-          return `
-            <div class="service-option ${isSel ? "selected" : ""}" onclick="toggleServiceSelection(${s.id})">
-              <div class="service-left">
-                <input type="checkbox" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); toggleServiceSelection(${s.id})" />
-                <div>
-                  <div><strong>${escapeHtml(s.title)}</strong></div>
-                  <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة</div>
-                </div>
-              </div>
-              <span class="badge badge-serving">${Number(s.price) || 0} د.ج</span>
-            </div>
-          `;
-        }).join("");
+        return `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
       }
+      return services.map(s => {
+        const isSel = idsList.includes(s.id);
+        return `
+          <div class="service-option ${isSel ? "selected" : ""}" onclick="${handlerName}(${s.id})">
+            <div class="service-left">
+              <input type="checkbox" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); ${handlerName}(${s.id})" />
+              <div>
+                <div><strong>${escapeHtml(s.title)}</strong></div>
+                <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة</div>
+              </div>
+            </div>
+            <span class="badge badge-serving">${Number(s.price) || 0} د.ج</span>
+          </div>
+        `;
+      }).join("");
+    }
 
-      const summary = getSelectedServicesSummary();
+    function renderCustomerServices() {
+      document.getElementById("customer-services-list").innerHTML =
+        buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection");
+
+      const summary = summarizeIds(selectedServiceIds);
       document.getElementById("selection-summary").innerText = summary.chosen.length
         ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
         : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
+    }
+
+    function renderWalkinServices() {
+      const el = document.getElementById("walkin-services-list");
+      const sumEl = document.getElementById("walkin-summary");
+      if (!el || !sumEl) return;
+
+      el.innerHTML = buildServicePickerHtml(walkinServiceIds, "toggleWalkinServiceSelection");
+      const summary = summarizeIds(walkinServiceIds);
+      sumEl.innerText = summary.chosen.length
+        ? `خدمات الزبون المباشر: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
+        : `خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
     }
 
     function render() {
@@ -647,6 +678,7 @@
       document.getElementById("est-wait").innerText = `${totalWaitingMinutes} د`;
 
       renderCustomerServices();
+      renderWalkinServices();
 
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
@@ -697,7 +729,6 @@
           }).join("")
         : `<div class="sub-brand">لا يوجد زبائن في الانتظار حالياً.</div>`;
 
-      // لوحة الحلاق
       document.getElementById("barber-serving-name").innerText = serving
         ? `${serving.customer_name} ${serving.is_walk_in ? "(محل)" : ""}`
         : "لا يوجد أحد حالياً";
@@ -789,7 +820,7 @@
         return;
       }
 
-      const summary = getSelectedServicesSummary();
+      const summary = summarizeIds(selectedServiceIds);
       const fallbackMin = barber.avg_service_minutes || 15;
 
       const { data, error } = await db
@@ -858,15 +889,21 @@
       if (!barber) return;
       const input = document.getElementById("walkin-name-input");
       const name = input.value.trim() || "زبون محل";
+      const summary = summarizeIds(walkinServiceIds);
+      const fallbackMin = barber.avg_service_minutes || 15;
+
       await db.from("queue_entries").insert([{
         barber_id: barber.id,
         customer_name: name,
         is_walk_in: true,
         status: "waiting",
-        total_minutes: barber.avg_service_minutes || 15,
-        total_price: 0
+        selected_services: summary.titles || null,
+        total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
+        total_price: summary.totalPrice
       }]);
+
       input.value = "";
+      walkinServiceIds = [];
       showMsg("barber-msg", `تمت إضافة "${name}" إلى الطابور.`);
       await loadBarberDetails();
     }
