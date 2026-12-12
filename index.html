@@ -55,9 +55,7 @@
       opacity: 0;
       pointer-events: none;
     }
-    .ptr-indicator.visible {
-      opacity: 1;
-    }
+    .ptr-indicator.visible { opacity: 1; }
     .ptr-spinner {
       width: 15px;
       height: 15px;
@@ -93,27 +91,55 @@
     }
     .brand { font-size: 18px; font-weight: bold; color: #38bdf8; }
     .sub-brand { font-size: 12px; color: #cbd5e1; }
-    .tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .tab-btn {
-      padding: 11px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.24);
+    .landing-hero {
+      text-align: center;
+      padding: 16px 12px 18px;
+      border-radius: 18px;
       background: rgba(19, 32, 51, 0.56);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      color: #e2e8f0;
-      font-weight: bold;
-      cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      margin-bottom: 14px;
     }
-    .tab-btn.active {
-      background: rgba(2, 132, 199, 0.78);
-      color: #fff;
-      border-color: rgba(56, 189, 248, 0.7);
+    .landing-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 460px) {
+      .landing-grid { grid-template-columns: 1fr; }
+    }
+    .role-card {
+      background: rgba(19, 32, 51, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 18px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-card:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.24);
+    }
+    .role-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      background: rgba(2, 132, 199, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .card {
       background: rgba(19, 32, 51, 0.52);
@@ -406,7 +432,6 @@
   </style>
 </head>
 <body>
-  <!-- مؤشر السحب للأسفل لتحديث الصفحة -->
   <div id="ptr-indicator" class="ptr-indicator" aria-live="polite">
     <span class="ptr-spinner" id="ptr-spinner"></span>
     <span id="ptr-text">اسحب للأسفل للتحديث</span>
@@ -416,22 +441,86 @@
     <div class="top-bar">
       <div>
         <div class="brand">✂️ احلقلي</div>
-        <div class="sub-brand" id="barber-name">جاري التحميل...</div>
+        <div class="sub-brand" id="barber-name">مرحباً بك في احلقلي</div>
       </div>
-      <span class="badge badge-open" id="queue-status-badge">...</span>
+      <div class="row" style="margin-top: 0;">
+        <span class="badge badge-open" id="queue-status-badge">جاهز</span>
+        <button type="button" class="btn-secondary hidden" id="back-home-btn" onclick="goHome()">🏠 الرئيسية</button>
+      </div>
     </div>
+
+    <div id="session-expiry-alert" class="alert hidden"></div>
 
     <div id="sub-alert" class="alert hidden">
       ⚠️ اشتراك الحلاق الشهري منتهٍ حالياً. يرجى تجديد الاشتراك لاستئناف استقبال الطابور.
     </div>
 
-    <div class="tabs">
-      <button class="tab-btn active" id="tab-customer" onclick="switchTab('customer')">👤 واجهة الزبون</button>
-      <button class="tab-btn" id="tab-barber" onclick="switchTab('barber')">💈 لوحة الحلاق</button>
+    <!-- الواجهة الأمامية (البوابة الرئيسية) -->
+    <div id="view-landing">
+      <div class="landing-hero">
+        <div style="font-size: 20px; font-weight: bold; color: #38bdf8; margin-bottom: 6px;">✂️ تطبيق احلقلي</div>
+        <div class="sub-brand" style="font-size: 13px;">اختر طريقة متابعتك للبدء: احجز دورك كزبون أو أدر صالونك كحلاق.</div>
+      </div>
+
+      <div class="landing-grid">
+        <div class="role-card" onclick="enterRole('barber')">
+          <div class="role-icon">💈</div>
+          <div style="font-size: 16px; font-weight: bold;">المتابعة كحلاق</div>
+          <div class="sub-brand">تسجيل حساب أو دخول لإدارة الطابور، الخدمات، والتقارير.</div>
+        </div>
+
+        <div class="role-card" onclick="enterRole('customer')">
+          <div class="role-icon">👤</div>
+          <div style="font-size: 16px; font-weight: bold;">المتابعة كزبون</div>
+          <div class="sub-brand">الدخول كضيف فوراً أو بحساب زبون للاستفادة من عروض الأوفياء.</div>
+        </div>
+      </div>
     </div>
 
     <!-- واجهة الزبون -->
-    <div id="view-customer">
+    <div id="view-customer" class="hidden">
+      <!-- خيار الدخول كضيف أو بحساب زبون -->
+      <div class="card">
+        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+          <div>
+            <div class="card-title" style="margin-bottom: 2px;">👤 وضع دخول الزبون</div>
+            <div class="sub-brand" id="customer-mode-status">زائر / ضيف</div>
+          </div>
+          <span class="badge badge-walkin" id="loyalty-status-badge">حساب زائر</span>
+        </div>
+
+        <div class="row" style="margin-top: 10px;">
+          <button type="button" class="btn-secondary" id="btn-guest-mode" onclick="selectGuestMode()">🚶 المتابعة كضيف</button>
+          <button type="button" class="btn-primary" id="btn-member-mode" onclick="toggleCustomerAccountPanel()">📧 حساب زبون (إيميل)</button>
+        </div>
+
+        <div id="customer-account-panel" class="hidden" style="margin-top: 10px;">
+          <div id="customer-logged-in-box" class="queue-item hidden" style="margin-top: 0;">
+            <div>
+              <div><strong id="cust-acc-name">زبون مسجّل</strong></div>
+              <div class="sub-brand" id="cust-acc-email">—</div>
+              <div class="sub-brand" style="color: #86efac;">مؤهل لتخفيضات الزبائن الأوفياء عند تفعيلها من الحلاق.</div>
+            </div>
+            <button type="button" class="btn-danger" onclick="logoutCustomerAccount()">خروج من الحساب</button>
+          </div>
+
+          <div id="customer-auth-form">
+            <div class="row">
+              <input type="text" id="cust-auth-name" placeholder="اسمك الكامل (اختياري عند الدخول)" maxlength="40" />
+            </div>
+            <div class="row">
+              <input type="email" id="cust-auth-email" placeholder="بريدك الإلكتروني (إيميل الزبون)" />
+              <input type="password" id="cust-auth-password" placeholder="كلمة المرور (6 أحرف+)" />
+            </div>
+            <div class="row">
+              <button type="button" class="btn-primary" onclick="loginCustomerAccount()">تسجيل دخول الزبون</button>
+              <button type="button" class="btn-success" onclick="registerCustomerAccount()">إنشاء حساب زبون</button>
+            </div>
+          </div>
+          <div class="msg" id="cust-auth-msg"></div>
+        </div>
+      </div>
+
       <!-- البحث واختيار الصالون على شكل بطاقات كبيرة واضحة -->
       <div class="card">
         <div class="card-title">💈 ابحث واختر الصالون</div>
@@ -551,6 +640,16 @@
             <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
           </div>
           <div class="msg" id="barber-msg"></div>
+        </div>
+
+        <!-- تخفيض الزبائن الأوفياء (أصحاب الحسابات المسجلة) -->
+        <div class="card">
+          <div class="card-title">🎁 تخفيض الزبائن الأوفياء (حسابات مسجّلة)</div>
+          <div class="sub-brand">يُطبّق تلقائياً على الزبائن المسجّلين بحساب ولا يشمل الزوار.</div>
+          <div class="row">
+            <input type="number" id="loyalty-discount-input" placeholder="نسبة التخفيض % (مثال: 15)" min="0" max="90" />
+            <button type="button" class="btn-success" onclick="saveLoyaltyDiscount()">حفظ التخفيض</button>
+          </div>
         </div>
 
         <!-- تحديد موقع المحل للحلاق -->
@@ -681,7 +780,7 @@
       </div>
     </div>
 
-    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق (مربوطة بجدول app_ads) -->
+    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق -->
     <footer class="ad-footer" aria-label="مساحة إعلانية">
       <div class="ad-header">
         <span class="ad-tag">إعلان</span>
@@ -706,6 +805,9 @@
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
 
+    const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;   // 7 أيام
+    const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;  // 30 يوماً (شهر)
+
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const FALLBACK_ADS = [
@@ -728,7 +830,66 @@
     let walkinServiceIds = [];
     let editingServiceId = null;
     let currentUser = null;
+    let activeScreen = localStorage.getItem("ihligli_active_screen") || "landing";
+    let customerAccount = JSON.parse(localStorage.getItem("ihligli_customer_account") || "null");
+    let customerAccountPanelOpen = false;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
+
+    function showSessionAlert(message) {
+      const el = document.getElementById("session-expiry-alert");
+      if (!el || !message) return;
+      el.innerText = message;
+      el.classList.remove("hidden");
+    }
+
+    function clearSessionAlert() {
+      const el = document.getElementById("session-expiry-alert");
+      if (!el) return;
+      el.innerText = "";
+      el.classList.add("hidden");
+    }
+
+    function touchActivityTimestamps() {
+      const now = Date.now();
+      if (currentUser) {
+        localStorage.setItem("ihligli_barber_last_active", String(now));
+      }
+      if (customerAccount) {
+        localStorage.setItem("ihligli_customer_last_active", String(now));
+      } else {
+        localStorage.setItem("ihligli_guest_last_active", String(now));
+      }
+    }
+
+    async function enforceSessionRetentionLimits() {
+      const now = Date.now();
+
+      const lastBarberActive = Number(localStorage.getItem("ihligli_barber_last_active") || 0);
+      if (lastBarberActive && now - lastBarberActive > BARBER_MAX_IDLE_MS) {
+        localStorage.removeItem("ihligli_barber_last_active");
+        try { await db.auth.signOut(); } catch (_e) {}
+        currentUser = null;
+        showSessionAlert("تم انتهاء جلسة الحلاق لعدم الدخول لمدة 7 أيام متواصلة.");
+      }
+
+      if (customerAccount) {
+        const lastCustActive = Number(localStorage.getItem("ihligli_customer_last_active") || 0);
+        if (lastCustActive && now - lastCustActive > GUEST_MAX_IDLE_MS) {
+          localStorage.removeItem("ihligli_customer_account");
+          localStorage.removeItem("ihligli_customer_last_active");
+          customerAccount = null;
+          showSessionAlert("تم انتهاء الجلسة لعدم الدخول لمدة شهر متواصل.");
+        }
+      } else {
+        const lastGuestActive = Number(localStorage.getItem("ihligli_guest_last_active") || 0);
+        if (lastGuestActive && now - lastGuestActive > GUEST_MAX_IDLE_MS) {
+          localStorage.setItem("ihligli_guest_last_active", String(now));
+          showSessionAlert("تم تجديد جلسة الزائر بعد مرور شهر من عدم الدخول.");
+        } else if (!lastGuestActive) {
+          localStorage.setItem("ihligli_guest_last_active", String(now));
+        }
+      }
+    }
 
     function getOwnedSalon() {
       if (!currentUser) return null;
@@ -748,6 +909,186 @@
       if (raw === "#top" || raw.startsWith("#")) return "#top";
       if (/^https?:\/\//i.test(raw)) return raw;
       return "#top";
+    }
+
+    function getLoyaltyDiscountPercent() {
+      if (!customerAccount || !barber) return 0;
+      const pct = Number(barber.loyalty_discount_percent || 0);
+      return pct > 0 && pct <= 90 ? pct : 0;
+    }
+
+    function applyDiscount(price) {
+      const base = Number(price) || 0;
+      const pct = getLoyaltyDiscountPercent();
+      if (!pct) return base;
+      return Math.max(0, Math.round(base * (1 - pct / 100)));
+    }
+
+    function setScreen(screenName) {
+      activeScreen = ["landing", "customer", "barber"].includes(screenName) ? screenName : "landing";
+      localStorage.setItem("ihligli_active_screen", activeScreen);
+
+      document.getElementById("view-landing").classList.toggle("hidden", activeScreen !== "landing");
+      document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
+      document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
+      document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
+    }
+
+    function goHome() {
+      setScreen("landing");
+    }
+
+    function enterRole(role) {
+      clearSessionAlert();
+      touchActivityTimestamps();
+      if (role === "barber") {
+        setScreen("barber");
+        renderAuthState();
+      } else {
+        setScreen("customer");
+        renderCustomerAccountUI();
+        render();
+      }
+    }
+
+    function selectGuestMode() {
+      customerAccountPanelOpen = false;
+      document.getElementById("customer-account-panel").classList.add("hidden");
+      localStorage.setItem("ihligli_guest_last_active", String(Date.now()));
+      renderCustomerAccountUI();
+      render();
+      showMsg("customer-msg", "أنت الآن في وضع المتابعة كضيف (جلسة طويلة حتى شهر).");
+    }
+
+    function toggleCustomerAccountPanel() {
+      customerAccountPanelOpen = !customerAccountPanelOpen;
+      document.getElementById("customer-account-panel").classList.toggle("hidden", !customerAccountPanelOpen);
+      renderCustomerAccountUI();
+    }
+
+    function registerCustomerAccount() {
+      const nameInp = document.getElementById("cust-auth-name");
+      const emailInp = document.getElementById("cust-auth-email");
+      const passInp = document.getElementById("cust-auth-password");
+      const email = emailInp.value.trim().toLowerCase();
+      const pass = passInp.value;
+      const name = nameInp.value.trim() || email.split("@")[0] || "زبون مسجّل";
+
+      if (!email || !email.includes("@") || pass.length < 6) {
+        showMsg("cust-auth-msg", "أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.");
+        return;
+      }
+
+      const accountsMap = JSON.parse(localStorage.getItem("ihligli_customer_accounts_map") || "{}");
+      accountsMap[email] = { name, email, pass };
+      localStorage.setItem("ihligli_customer_accounts_map", JSON.stringify(accountsMap));
+
+      customerAccount = { name, email };
+      localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
+      localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
+
+      const custJoinName = document.getElementById("customer-name-input");
+      if (custJoinName && !custJoinName.value.trim()) {
+        custJoinName.value = name;
+      }
+
+      passInp.value = "";
+      renderCustomerAccountUI();
+      render();
+      showMsg("cust-auth-msg", "تم إنشاء حساب الزبون وحفظ بياناتك بنجاح!");
+    }
+
+    function loginCustomerAccount() {
+      const nameInp = document.getElementById("cust-auth-name");
+      const emailInp = document.getElementById("cust-auth-email");
+      const passInp = document.getElementById("cust-auth-password");
+      const email = emailInp.value.trim().toLowerCase();
+      const pass = passInp.value;
+
+      if (!email || !email.includes("@") || pass.length < 6) {
+        showMsg("cust-auth-msg", "أدخل بريدك الإلكتروني وكلمة المرور.");
+        return;
+      }
+
+      const accountsMap = JSON.parse(localStorage.getItem("ihligli_customer_accounts_map") || "{}");
+      const existing = accountsMap[email];
+      if (existing && existing.pass && existing.pass !== pass) {
+        showMsg("cust-auth-msg", "كلمة المرور غير صحيحة لهذا الحساب.");
+        return;
+      }
+
+      const finalName = nameInp.value.trim() || existing?.name || email.split("@")[0] || "زبون مسجّل";
+      accountsMap[email] = { name: finalName, email, pass };
+      localStorage.setItem("ihligli_customer_accounts_map", JSON.stringify(accountsMap));
+
+      customerAccount = { name: finalName, email };
+      localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
+      localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
+
+      const custJoinName = document.getElementById("customer-name-input");
+      if (custJoinName) custJoinName.value = finalName;
+
+      passInp.value = "";
+      renderCustomerAccountUI();
+      render();
+      showMsg("cust-auth-msg", `مرحباً بك ${finalName}! تم حفظ حسابك.`);
+    }
+
+    function logoutCustomerAccount() {
+      customerAccount = null;
+      localStorage.removeItem("ihligli_customer_account");
+      localStorage.removeItem("ihligli_customer_last_active");
+      localStorage.setItem("ihligli_guest_last_active", String(Date.now()));
+      renderCustomerAccountUI();
+      render();
+    }
+
+    function renderCustomerAccountUI() {
+      const modeStatus = document.getElementById("customer-mode-status");
+      const badge = document.getElementById("loyalty-status-badge");
+      const loggedBox = document.getElementById("customer-logged-in-box");
+      const authForm = document.getElementById("customer-auth-form");
+      const joinInput = document.getElementById("customer-name-input");
+
+      if (customerAccount) {
+        modeStatus.innerText = `حساب مسجّل: ${customerAccount.name}`;
+        badge.className = "badge badge-open";
+        badge.innerText = "زبون وفيّ (مسجّل)";
+        loggedBox.classList.remove("hidden");
+        authForm.classList.add("hidden");
+        document.getElementById("cust-acc-name").innerText = customerAccount.name;
+        document.getElementById("cust-acc-email").innerText = customerAccount.email;
+        if (joinInput && !joinInput.value.trim()) {
+          joinInput.value = customerAccount.name;
+        }
+      } else {
+        modeStatus.innerText = "المتابعة كضيف / زائر";
+        badge.className = "badge badge-walkin";
+        badge.innerText = "حساب زائر";
+        loggedBox.classList.add("hidden");
+        authForm.classList.remove("hidden");
+      }
+    }
+
+    async function saveLoyaltyDiscount() {
+      if (!barber) return;
+      const pctRaw = Number(document.getElementById("loyalty-discount-input").value || 0);
+      if (Number.isNaN(pctRaw) || pctRaw < 0 || pctRaw > 90) {
+        showMsg("barber-msg", "أدخل نسبة تخفيض صحيحة بين 0 و 90.");
+        return;
+      }
+      const { error } = await db
+        .from("barbers")
+        .update({ loyalty_discount_percent: pctRaw })
+        .eq("id", barber.id);
+
+      if (error) {
+        showMsg("barber-msg", "تعذر حفظ نسبة التخفيض (تأكد من وجود عمود loyalty_discount_percent أو الصلاحيات).");
+        return;
+      }
+      barber.loyalty_discount_percent = pctRaw;
+      showMsg("barber-msg", pctRaw > 0 ? `تم تفعيل تخفيض ${pctRaw}% للزبائن المسجّلين.` : "تم إيقاف تخفيض الأوفياء.");
+      render();
     }
 
     function setAuthMode(mode) {
@@ -803,14 +1144,6 @@
         adIndex = 0;
       }
       renderAd();
-    }
-
-    function switchTab(tab) {
-      const isCust = tab === "customer";
-      document.getElementById("view-customer").classList.toggle("hidden", !isCust);
-      document.getElementById("view-barber").classList.toggle("hidden", isCust);
-      document.getElementById("tab-customer").classList.toggle("active", isCust);
-      document.getElementById("tab-barber").classList.toggle("active", !isCust);
     }
 
     function showMsg(elId, text) {
@@ -927,10 +1260,12 @@
       const inpLat = document.getElementById("salon-location-lat");
       const inpLng = document.getElementById("salon-location-lng");
       const inpUrl = document.getElementById("salon-location-url");
+      const inpDiscount = document.getElementById("loyalty-discount-input");
       if (inpLabel && document.activeElement !== inpLabel) inpLabel.value = barber.location_label || "";
       if (inpLat && document.activeElement !== inpLat) inpLat.value = hasLatLng ? barber.location_lat : "";
       if (inpLng && document.activeElement !== inpLng) inpLng.value = hasLatLng ? barber.location_lng : "";
       if (inpUrl && document.activeElement !== inpUrl) inpUrl.value = barber.location_url || "";
+      if (inpDiscount && document.activeElement !== inpDiscount) inpDiscount.value = Number(barber.loyalty_discount_percent || 0) || "";
     }
 
     function clearSalonSearch() {
@@ -1003,11 +1338,22 @@
 
     async function initAuthAndData() {
       renderAd();
+      setScreen(activeScreen);
+      renderCustomerAccountUI();
+
+      await enforceSessionRetentionLimits();
+
       const { data: { session } } = await db.auth.getSession();
       currentUser = session?.user || null;
+      if (currentUser) {
+        localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
+      }
 
       db.auth.onAuthStateChange(async (_event, session) => {
         currentUser = session?.user || null;
+        if (currentUser) {
+          localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
+        }
         const owned = getOwnedSalon();
         if (owned) {
           barber = owned;
@@ -1221,6 +1567,7 @@
 
       const userId = data.user?.id;
       if (userId && data.session) {
+        localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
         const slug = `salon-${Date.now().toString().slice(-6)}`;
         const { data: createdBarber, error: bErr } = await db
           .from("barbers")
@@ -1264,6 +1611,7 @@
         return;
       }
 
+      localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
       const userId = data.user?.id;
       await loadBarbersList();
       const owned = allBarbers.find(b => b.owner_id === userId);
@@ -1280,6 +1628,7 @@
 
     async function logoutBarber() {
       await db.auth.signOut();
+      localStorage.removeItem("ihligli_barber_last_active");
       currentUser = null;
       resetServiceForm();
       setAuthMode("login");
@@ -1362,22 +1711,25 @@
       renderWalkinServices();
     }
 
-    function summarizeIds(idsList) {
+    function summarizeIds(idsList, applyLoyalty = false) {
       const chosen = services.filter(s => idsList.includes(s.id) && isServiceAvailable(s));
       const totalMinutes = chosen.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
-      const totalPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+      const rawPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+      const totalPrice = applyLoyalty ? applyDiscount(rawPrice) : rawPrice;
       return {
         chosen,
         titles: chosen.map(s => s.title).join(" + "),
         totalMinutes,
+        rawPrice,
         totalPrice
       };
     }
 
-    function buildServicePickerHtml(idsList, handlerName) {
+    function buildServicePickerHtml(idsList, handlerName, showLoyaltyPrice = false) {
       if (!services.length) {
         return `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
       }
+      const pct = showLoyaltyPrice ? getLoyaltyDiscountPercent() : 0;
       return services.map(s => {
         const available = isServiceAvailable(s);
         const isSel = available && idsList.includes(s.id);
@@ -1385,6 +1737,10 @@
         const thumbHtml = safeImg && safeImg !== "#top"
           ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />`
           : "";
+
+        const basePrice = Number(s.price) || 0;
+        const finalPrice = pct > 0 ? applyDiscount(basePrice) : basePrice;
+        const priceBadgeText = pct > 0 ? `${finalPrice} د.ج (بدل ${basePrice})` : `${basePrice} د.ج`;
 
         return `
           <div class="service-option ${isSel ? "selected" : ""} ${!available ? "unavailable" : ""}" ${available ? `onclick="${handlerName}(${s.id})"` : ""}>
@@ -1396,7 +1752,7 @@
                 <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة ${!available ? "• <span class='badge badge-unavail'>غير متوفرة مؤقتاً</span>" : ""}</div>
               </div>
             </div>
-            <span class="badge badge-serving">${Number(s.price) || 0} د.ج</span>
+            <span class="badge badge-serving">${priceBadgeText}</span>
           </div>
         `;
       }).join("");
@@ -1404,12 +1760,14 @@
 
     function renderCustomerServices() {
       document.getElementById("customer-services-list").innerHTML =
-        buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection");
+        buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection", true);
 
-      const summary = summarizeIds(selectedServiceIds);
+      const summary = summarizeIds(selectedServiceIds, true);
+      const pct = getLoyaltyDiscountPercent();
+      const discountNote = pct > 0 ? ` • تخفيض الأوفياء ${pct}%` : "";
       document.getElementById("selection-summary").innerText = summary.chosen.length
-        ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
-        : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
+        ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج${discountNote}`
+        : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج${discountNote}`;
     }
 
     function renderWalkinServices() {
@@ -1417,8 +1775,8 @@
       const sumEl = document.getElementById("walkin-summary");
       if (!el || !sumEl) return;
 
-      el.innerHTML = buildServicePickerHtml(walkinServiceIds, "toggleWalkinServiceSelection");
-      const summary = summarizeIds(walkinServiceIds);
+      el.innerHTML = buildServicePickerHtml(walkinServiceIds, "toggleWalkinServiceSelection", false);
+      const summary = summarizeIds(walkinServiceIds, false);
       sumEl.innerText = summary.chosen.length
         ? `خدمات الزبون المباشر: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج`
         : `خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج`;
@@ -1725,20 +2083,21 @@
         return;
       }
       const input = document.getElementById("customer-name-input");
-      const name = input.value.trim();
+      const name = input.value.trim() || (customerAccount ? customerAccount.name : "");
       if (!name) {
         showMsg("customer-msg", "يرجى كتابة اسمك أولاً.");
         return;
       }
 
-      const summary = summarizeIds(selectedServiceIds);
+      const summary = summarizeIds(selectedServiceIds, true);
       const fallbackMin = barber.avg_service_minutes || 15;
+      const taggedName = customerAccount ? `${name} (حساب)` : `${name} (زائر)`;
 
       const { data, error } = await db
         .from("queue_entries")
         .insert([{
           barber_id: barber.id,
-          customer_name: name,
+          customer_name: taggedName,
           is_walk_in: false,
           status: "waiting",
           selected_services: summary.titles || null,
@@ -1752,9 +2111,10 @@
         showMsg("customer-msg", "حدث خطأ أثناء الدخول للطابور.");
         return;
       }
+      touchActivityTimestamps();
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
-      input.value = "";
+      if (!customerAccount) input.value = "";
       selectedServiceIds = [];
       showMsg("customer-msg", "تم تسجيل دورك مع الخدمات المختارة بنجاح!");
       await loadBarberDetails();
@@ -1800,7 +2160,7 @@
       if (!barber) return;
       const input = document.getElementById("walkin-name-input");
       const name = input.value.trim() || "زبون محل";
-      const summary = summarizeIds(walkinServiceIds);
+      const summary = summarizeIds(walkinServiceIds, false);
       const fallbackMin = barber.avg_service_minutes || 15;
 
       await db.from("queue_entries").insert([{
@@ -1856,8 +2216,10 @@
         textEl.innerText = "جاري التحديث...";
 
         try {
+          await enforceSessionRetentionLimits();
           const { data: { session } } = await db.auth.getSession();
           currentUser = session?.user || null;
+          touchActivityTimestamps();
           await Promise.all([loadAds(), loadBarbersList()]);
           await loadBarberDetails();
           textEl.innerText = "تم التحديث ✓";
