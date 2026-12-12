@@ -1,0 +1,19 @@
+{
+  "name": "احلقلي — إدارة طوابير الحلاقة",
+  "short_name": "احلقلي",
+  "description": "نظام إدارة طوابير وخدمات الحلاقة والمداخيل في الوقت الفعلي",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1320",
+  "theme_color": "#0b1320",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1995/1995470.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
