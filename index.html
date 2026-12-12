@@ -182,6 +182,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
+      gap: 8px;
     }
     .ad-tag {
       font-size: 10px;
@@ -201,12 +202,23 @@
       border-radius: 10px;
       border: 1px solid #1a2d47;
     }
+    .ad-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
     .ad-link {
       color: #38bdf8;
       text-decoration: none;
       font-size: 12px;
       font-weight: bold;
-      white-space: nowrap;
+    }
+    .ad-cycle-btn {
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11px;
+      padding: 4px 6px;
     }
     .alert {
       background: rgba(220, 38, 38, 0.18);
@@ -417,18 +429,21 @@
       </div>
     </div>
 
-    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق -->
+    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق (مربوطة بجدول app_ads) -->
     <footer class="ad-footer" aria-label="مساحة إعلانية">
       <div class="ad-header">
         <span class="ad-tag">إعلان</span>
-        <span class="sub-brand" id="ad-counter">1 / 2</span>
+        <span class="sub-brand" id="ad-counter">1 / 1</span>
       </div>
       <div class="ad-card" id="ad-slot">
         <div>
           <div style="font-size: 13px; font-weight: bold;" id="ad-title">مستلزمات وعناية الحلاقة</div>
-          <div class="sub-brand" id="ad-desc">أدوات حلاقة ومنتجات عناية باللحية والشعر بجودة عالية.</div>
+          <div class="sub-brand" id="ad-desc">أدوات حلاقة ومنتجات عناية باللحية والشعر للصالونات والأفراد.</div>
         </div>
-        <a href="#top" class="ad-link" id="ad-cta" onclick="nextAd(event)">إعلان آخر ←</a>
+        <div class="ad-actions">
+          <a href="#top" class="ad-link" id="ad-cta" target="_blank" rel="noopener noreferrer">تواصل الآن</a>
+          <button type="button" class="ad-cycle-btn" id="ad-next-btn" onclick="nextAd()">التالي ←</button>
+        </div>
       </div>
     </footer>
   </div>
@@ -440,21 +455,16 @@
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const SPONSOR_ADS = [
+    const FALLBACK_ADS = [
       {
         title: "مستلزمات وعناية الحلاقة",
-        desc: "شفرات، ماكينات، ومنتجات عناية باللحية والشعر للصالونات والأفراد.",
-        cta: "تبديل الإعلان",
-        href: "#"
-      },
-      {
-        title: "أعلن لنشاطك التجاري هنا",
-        desc: "وصل إعلانك لزبائن الصالونات يومياً بشكل هادئ ومباشر.",
-        cta: "تبديل الإعلان",
-        href: "#"
+        description: "أدوات حلاقة ومنتجات عناية باللحية والشعر للصالونات والأفراد.",
+        cta_label: "تواصل الآن",
+        target_url: "#top"
       }
     ];
 
+    let adsList = [];
     let adIndex = 0;
     let allBarbers = [];
     let barber = null;
@@ -466,17 +476,57 @@
     let currentUser = null;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
 
-    function renderAd() {
-      const ad = SPONSOR_ADS[adIndex % SPONSOR_ADS.length];
-      document.getElementById("ad-title").innerText = ad.title;
-      document.getElementById("ad-desc").innerText = ad.desc;
-      document.getElementById("ad-cta").innerText = ad.cta;
-      document.getElementById("ad-counter").innerText = `${(adIndex % SPONSOR_ADS.length) + 1} / ${SPONSOR_ADS.length}`;
+    function getActiveAds() {
+      return adsList.length ? adsList : FALLBACK_ADS;
     }
 
-    function nextAd(e) {
-      if (e) e.preventDefault();
-      adIndex = (adIndex + 1) % SPONSOR_ADS.length;
+    function sanitizeUrl(url) {
+      const raw = String(url || "#top").trim();
+      if (raw === "#top" || raw.startsWith("#")) return "#top";
+      if (/^https?:\/\//i.test(raw)) return raw;
+      return "#top";
+    }
+
+    function renderAd() {
+      const list = getActiveAds();
+      const ad = list[adIndex % list.length];
+      const safeUrl = sanitizeUrl(ad.target_url);
+
+      document.getElementById("ad-title").innerText = ad.title || "";
+      document.getElementById("ad-desc").innerText = ad.description || "";
+
+      const ctaEl = document.getElementById("ad-cta");
+      ctaEl.innerText = ad.cta_label || "تواصل الآن";
+      ctaEl.href = safeUrl;
+      if (safeUrl === "#top") {
+        ctaEl.removeAttribute("target");
+      } else {
+        ctaEl.setAttribute("target", "_blank");
+      }
+
+      document.getElementById("ad-counter").innerText = `${(adIndex % list.length) + 1} / ${list.length}`;
+      document.getElementById("ad-next-btn").classList.toggle("hidden", list.length <= 1);
+    }
+
+    function nextAd() {
+      const list = getActiveAds();
+      if (list.length <= 1) return;
+      adIndex = (adIndex + 1) % list.length;
+      renderAd();
+    }
+
+    async function loadAds() {
+      const { data, error } = await db
+        .from("app_ads")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("id", { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        adsList = data;
+        adIndex = 0;
+      }
       renderAd();
     }
 
@@ -526,7 +576,7 @@
         await loadBarberDetails();
       });
 
-      await loadBarbersList();
+      await Promise.all([loadAds(), loadBarbersList()]);
       await loadBarberDetails();
     }
 
@@ -1110,6 +1160,7 @@
     db.channel("ihligli-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "queue_entries" }, () => loadBarberDetails())
       .on("postgres_changes", { event: "*", schema: "public", table: "barber_services" }, () => loadBarberDetails())
+      .on("postgres_changes", { event: "*", schema: "public", table: "app_ads" }, () => loadAds())
       .on("postgres_changes", { event: "*", schema: "public", table: "barbers" }, async () => {
         await loadBarbersList();
         await loadBarberDetails();
