@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="احلقلي" />
   <title>احلقلي — إدارة طوابير وخدمات الحلاقة</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -483,7 +484,6 @@
       font-size: 13px;
       font-weight: bold;
     }
-    /* نافذة منبثقة مستقلة قابلة للإغلاق */
     .turn-popup-backdrop {
       position: fixed;
       inset: 0;
@@ -519,7 +519,6 @@
       border-radius: 8px;
       font-size: 12px;
     }
-    /* أيقونة تنبيه مستقلة تبقى ظاهرة بعد الإغلاق حتى يراجعها الزبون */
     .floating-turn-icon {
       position: fixed;
       bottom: 20px;
@@ -553,7 +552,6 @@
     <span id="ptr-text">اسحب للأسفل للتحديث</span>
   </div>
 
-  <!-- نافذة منبثقة مستقلة لاقتراب الدور -->
   <div id="turn-popup-modal" class="turn-popup-backdrop hidden" role="dialog" aria-modal="true">
     <div class="turn-popup-card">
       <div class="turn-popup-header">
@@ -567,7 +565,6 @@
     </div>
   </div>
 
-  <!-- أيقونة صغيرة مستقلة تبقى بعد إغلاق النافذة المنبثقة لإعادة فتحها متى شاء الزبون -->
   <button type="button" id="floating-turn-icon" class="floating-turn-icon hidden" onclick="reopenTurnPopup()">
     🔔 تنبيه الدور
   </button>
@@ -659,7 +656,6 @@
         </div>
       </div>
 
-      <!-- البحث والصالونات القريبة ضمن محيط 5 كم -->
       <div class="card">
         <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
           <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
@@ -955,6 +951,8 @@
   <script>
     const SUPABASE_URL = "https://ntsuvdymkkzmaawqbxcz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_4bDH7Tp_ko7o27rj8Xw3RA_eHTuCgKU";
+    const ONESIGNAL_APP_ID = "532ac445-f432-496b-93f0-13a5c1d2199c";
+    const NOTIFY_WEBHOOK_URL = ""; // ضع هنا رابط Supabase Edge Function أو Webhook لإرسال إشعارات OneSignal من الخلفية
     const APP_REDIRECT_URL = "https://abdou273120-bit.github.io/Berber/";
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
@@ -964,6 +962,53 @@
     const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        allowLocalhostAsSecureOrigin: true
+      });
+      if (myTicketId) {
+        try {
+          await OneSignal.User.addTag("ticket_id", String(myTicketId));
+        } catch (_e) {}
+      }
+    });
+
+    async function tagOneSignalTicket(ticketId) {
+      if (!ticketId) return;
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Slingshot.pushSlingshot();
+        } catch (_e) {}
+        try {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.addTag("ticket_id", String(ticketId));
+        } catch (_e) {}
+      });
+    }
+
+    async function notifyApproachingCustomers() {
+      if (!NOTIFY_WEBHOOK_URL || !barber) return;
+      const waitingNow = queueList.filter(q => q.status === "waiting");
+      const targets = waitingNow.slice(0, 2).map((item, idx) => ({
+        ticket_id: item.id,
+        customer_name: item.customer_name,
+        ahead_count: idx + 1,
+        salon_name: barber.name || "صالون الحلاقة"
+      }));
+      if (!targets.length) return;
+
+      try {
+        await fetch(NOTIFY_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barber_id: barber.id, targets })
+        });
+      } catch (_e) {}
+    }
 
     const FALLBACK_ADS = [
       {
@@ -1107,6 +1152,7 @@
     }
 
     function requestTurnNotificationPermission() {
+      if (myTicketId) tagOneSignalTicket(myTicketId);
       if (!("Notification" in window)) {
         showMsg("customer-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات المنبثقة داخل التطبيق.");
         return;
@@ -2843,6 +2889,7 @@
       activeTurnPopupData = null;
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
+      tagOneSignalTicket(myTicketId);
       if (!customerAccount) input.value = "";
       selectedServiceIds = [];
       showMsg("customer-msg", "تم تسجيل دورك مع الخدمات المختارة بنجاح!");
@@ -2885,6 +2932,7 @@
         await db.from("queue_entries").update({ status: "serving" }).eq("id", nextWaiting.id);
       }
       await loadBarberDetails();
+      await notifyApproachingCustomers();
     }
 
     async function addWalkIn() {
