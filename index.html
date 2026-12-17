@@ -1892,6 +1892,27 @@
       }
     }
 
+    async function createSalonForUser(userId, email, customSalonName) {
+      const salonName = (customSalonName || "").trim() || `صالون ${email.split("@")[0]}`;
+      const slug = `salon-${Date.now().toString().slice(-6)}`;
+      const { data: createdBarber, error: bErr } = await db
+        .from("barbers")
+        .insert([{
+          name: salonName,
+          slug_or_code: slug,
+          owner_id: userId,
+          email,
+          avg_service_minutes: 15,
+          is_queue_open: true,
+          subscription_status: "active"
+        }])
+        .select()
+        .single();
+
+      if (bErr || !createdBarber) return null;
+      return createdBarber;
+    }
+
     async function registerBarber() {
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
@@ -1922,22 +1943,8 @@
       const userId = data.user?.id;
       if (userId && data.session) {
         localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
-        const slug = `salon-${Date.now().toString().slice(-6)}`;
-        const { data: createdBarber, error: bErr } = await db
-          .from("barbers")
-          .insert([{
-            name: salonName,
-            slug_or_code: slug,
-            owner_id: userId,
-            email,
-            avg_service_minutes: 15,
-            is_queue_open: true,
-            subscription_status: "active"
-          }])
-          .select()
-          .single();
-
-        if (!bErr && createdBarber) {
+        const createdBarber = await createSalonForUser(userId, email, salonName);
+        if (createdBarber) {
           barber = createdBarber;
           localStorage.setItem("ihligli_selected_barber_id", String(createdBarber.id));
           await loadBarbersList();
@@ -1953,6 +1960,7 @@
     async function loginBarber() {
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
+      const salonNameInput = document.getElementById("auth-salon-name")?.value || "";
 
       if (!email || !password) {
         showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
@@ -1968,7 +1976,15 @@
       localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
       const userId = data.user?.id;
       await loadBarbersList();
-      const owned = allBarbers.find(b => b.owner_id === userId);
+      let owned = allBarbers.find(b => b.owner_id === userId);
+
+      if (!owned && userId) {
+        owned = await createSalonForUser(userId, email, salonNameInput);
+        if (owned) {
+          await loadBarbersList();
+        }
+      }
+
       if (owned) {
         barber = owned;
         localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
@@ -1976,7 +1992,7 @@
         await loadBarberDetails();
         showMsg("barber-msg", `مرحباً بك في صالون ${owned.name || ""}!`);
       } else {
-        showMsg("auth-msg", "هذا الحساب لا يرتبط بصالون حلاقة نشط.");
+        showMsg("auth-msg", "تعذر ربط الحساب بالصالون حالياً، أعد المحاولة.");
       }
     }
 
