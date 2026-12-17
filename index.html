@@ -529,7 +529,6 @@
 
     <!-- واجهة الزبون -->
     <div id="view-customer" class="hidden">
-      <!-- خيار الدخول كضيف أو بحساب زبون -->
       <div class="card">
         <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
           <div>
@@ -571,7 +570,6 @@
         </div>
       </div>
 
-      <!-- البحث واختيار الصالون على شكل بطاقات كبيرة واضحة -->
       <div class="card">
         <div class="card-title">💈 ابحث واختر الصالون</div>
         <div class="row" style="margin-top: 0;">
@@ -586,7 +584,6 @@
         <div class="salons-grid" id="customer-salons-grid"></div>
       </div>
 
-      <!-- موقع الصالون المختار للزبون -->
       <div class="card" id="customer-location-card">
         <div class="card-title">📍 موقع الصالون</div>
         <div class="location-box" style="margin-top: 0;">
@@ -692,7 +689,6 @@
           <div class="msg" id="barber-msg"></div>
         </div>
 
-        <!-- إعدادات تخفيضات الزبائن المسجلين (دورية منذ آخر تخفيض + إجمالية) -->
         <div class="card">
           <div class="card-title">🎁 تخفيضات الزبائن المسجّلين والأوفياء</div>
           <div class="sub-brand">حدد نسبة التخفيض وعدد المرات منذ آخر تخفيض، ويمكنك إضافة تخفيض إضافي على المرات الإجمالية.</div>
@@ -714,14 +710,12 @@
           </div>
         </div>
 
-        <!-- سجل الزبائن المسجلين والمستفيدين من التخفيض -->
         <div class="card">
           <div class="card-title">🏅 الزبائن المسجّلون والمستفيدون من التخفيض</div>
           <div class="sub-brand">كل زبون يظهر بعدد مراته الإجمالية وعدد مراته منذ آخر تخفيض، مع تمييز المستحقين للتخفيض الآن.</div>
           <div id="barber-registered-clients-list"></div>
         </div>
 
-        <!-- تحديد موقع المحل للحلاق -->
         <div class="card">
           <div class="card-title">📍 تحديد موقع الصالون</div>
           <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون.</div>
@@ -741,7 +735,6 @@
           </div>
         </div>
 
-        <!-- صورة خلفية الصالون الخاص بالحلاق -->
         <div class="card">
           <div class="card-title">🖼️ صورة خلفية الصالون</div>
           <div class="sub-brand">تظهر كخلفية خاصة بواجهة صالونك للزبائن.</div>
@@ -753,7 +746,6 @@
           <img id="salon-bg-preview" class="bg-preview hidden" alt="خلفية الصالون" />
         </div>
 
-        <!-- الإحصائيات والتقارير اليومية للحلاق -->
         <div class="card">
           <div class="card-title">📊 إحصائيات وتقارير اليوم</div>
           <div class="stats">
@@ -786,7 +778,6 @@
           <div id="rep-recent-list"></div>
         </div>
 
-        <!-- إدارة خدمات الحلاق -->
         <div class="card">
           <div class="card-title" id="service-form-title">إدارة الخدمات (إضافة / تعديل / توفر / صور)</div>
           <div class="row">
@@ -804,7 +795,6 @@
           <div id="barber-services-list"></div>
         </div>
 
-        <!-- النداء وإضافة زبون مباشر مع اختيار الخدمات -->
         <div class="card">
           <div class="card-title">الزبون الحالي والنداء</div>
           <div class="queue-item" style="margin-bottom: 10px;">
@@ -830,13 +820,11 @@
           </div>
         </div>
 
-        <!-- قائمة الانتظار -->
         <div class="card">
           <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
           <div id="barber-queue-list"></div>
         </div>
 
-        <!-- حذف الصالون نهائياً -->
         <div class="card">
           <div class="danger-zone">
             <div class="card-title" style="color: #fca5a5; margin-bottom: 4px;">🗑️ حذف الصالون نهائياً</div>
@@ -849,7 +837,6 @@
       </div>
     </div>
 
-    <!-- مساحة إعلانية هادئة وغير معرقلة أسفل التطبيق -->
     <footer class="ad-footer" aria-label="مساحة إعلانية">
       <div class="ad-header">
         <span class="ad-tag">إعلان</span>
@@ -871,11 +858,12 @@
   <script>
     const SUPABASE_URL = "https://ntsuvdymkkzmaawqbxcz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_4bDH7Tp_ko7o27rj8Xw3RA_eHTuCgKU";
+    const APP_REDIRECT_URL = "https://abdou273120-bit.github.io/Berber/";
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
 
-    const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;   // 7 أيام
-    const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;  // 30 يوماً (شهر)
+    const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+    const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
 
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -1918,7 +1906,14 @@
         return;
       }
 
-      const { data, error } = await db.auth.signUp({ email, password });
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: APP_REDIRECT_URL
+        }
+      });
+
       if (error) {
         showMsg("auth-msg", `تعذر التسجيل: ${error.message}`);
         return;
@@ -2573,7 +2568,6 @@
       await loadBarberDetails();
     }
 
-    /* السحب للأسفل لتحديث البيانات (Pull-to-Refresh) */
     (function setupPullToRefresh() {
       const indicator = document.getElementById("ptr-indicator");
       const textEl = document.getElementById("ptr-text");
