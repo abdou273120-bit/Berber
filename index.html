@@ -483,15 +483,61 @@
       font-size: 13px;
       font-weight: bold;
     }
-    .alert-turn {
-      background: rgba(217, 119, 6, 0.32);
-      border: 1px solid #f59e0b;
-      color: #fef3c7;
-      padding: 11px 12px;
-      border-radius: 12px;
-      margin-top: 10px;
+    /* نافذة منبثقة مستقلة قابلة للإغلاق */
+    .turn-popup-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 1200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .turn-popup-card {
+      width: 100%;
+      max-width: 390px;
+      background: #132033;
+      border: 2px solid #f59e0b;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+    .turn-popup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .turn-popup-close {
+      background: rgba(220, 38, 38, 0.25);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    /* أيقونة تنبيه مستقلة تبقى ظاهرة بعد الإغلاق حتى يراجعها الزبون */
+    .floating-turn-icon {
+      position: fixed;
+      bottom: 20px;
+      left: 16px;
+      z-index: 1150;
+      background: #d97706;
+      color: #fff;
+      border: 2px solid #fef3c7;
+      border-radius: 999px;
+      padding: 10px 14px;
       font-size: 13px;
       font-weight: bold;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      animation: pulseBadge 1.5s infinite;
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
     }
     .msg {
       margin-top: 8px;
@@ -506,6 +552,25 @@
     <span class="ptr-spinner" id="ptr-spinner"></span>
     <span id="ptr-text">اسحب للأسفل للتحديث</span>
   </div>
+
+  <!-- نافذة منبثقة مستقلة لاقتراب الدور -->
+  <div id="turn-popup-modal" class="turn-popup-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="turn-popup-card">
+      <div class="turn-popup-header">
+        <span class="badge badge-walkin">🔔 تنبيه الدور</span>
+        <button type="button" class="turn-popup-close" onclick="closeTurnPopup()">✕ إغلاق</button>
+      </div>
+      <div style="font-size: 32px; margin-bottom: 6px;">✂️</div>
+      <div id="turn-popup-title" style="font-size: 17px; font-weight: bold; color: #fde68a; margin-bottom: 6px;"></div>
+      <div id="turn-popup-desc" class="sub-brand" style="font-size: 13px; color: #f8fafc; margin-bottom: 14px;"></div>
+      <button type="button" class="btn-success" style="width: 100%;" onclick="closeTurnPopup()">حسناً، فهمت</button>
+    </div>
+  </div>
+
+  <!-- أيقونة صغيرة مستقلة تبقى بعد إغلاق النافذة المنبثقة لإعادة فتحها متى شاء الزبون -->
+  <button type="button" id="floating-turn-icon" class="floating-turn-icon hidden" onclick="reopenTurnPopup()">
+    🔔 تنبيه الدور
+  </button>
 
   <div class="app" id="app-root">
     <div class="top-bar">
@@ -600,7 +665,7 @@
           <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
           <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
         </div>
-        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» لتحديد موقعك.</div>
+        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» للفلترة.</div>
         <div class="row" style="margin-top: 8px;">
           <input
             type="search"
@@ -627,7 +692,7 @@
       <div class="card">
         <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
           <div class="card-title" style="margin-bottom: 0;">حالة الطابور الآن</div>
-          <button type="button" class="btn-secondary" onclick="requestTurnNotificationPermission()">🔔 تفعيل إشعارات الدور</button>
+          <button type="button" class="btn-secondary" id="btn-notif-perm" onclick="requestTurnNotificationPermission()">🔔 إشعارات الهاتف</button>
         </div>
         <div class="stats" style="margin-top: 10px;">
           <div class="stat-box">
@@ -643,8 +708,6 @@
             <div class="stat-label">الوقت التقريبي</div>
           </div>
         </div>
-
-        <div id="turn-approaching-alert" class="alert-turn hidden"></div>
 
         <div id="my-ticket-box" class="queue-item hidden">
           <div>
@@ -929,6 +992,38 @@
     let userCoords = JSON.parse(localStorage.getItem("ihligli_user_coords") || "null");
     let nearby5kmOnly = false;
     let lastNotifiedTurnKey = "";
+    let popupDismissedForKey = "";
+    let activeTurnPopupData = null;
+
+    function openTurnPopup(title, desc) {
+      activeTurnPopupData = { title, desc };
+      document.getElementById("turn-popup-title").innerText = title;
+      document.getElementById("turn-popup-desc").innerText = desc;
+      document.getElementById("turn-popup-modal").classList.remove("hidden");
+      document.getElementById("floating-turn-icon").classList.add("hidden");
+    }
+
+    function closeTurnPopup() {
+      document.getElementById("turn-popup-modal").classList.add("hidden");
+      popupDismissedForKey = lastNotifiedTurnKey;
+      if (activeTurnPopupData) {
+        document.getElementById("floating-turn-icon").classList.remove("hidden");
+      }
+    }
+
+    function reopenTurnPopup() {
+      if (!activeTurnPopupData) return;
+      document.getElementById("turn-popup-title").innerText = activeTurnPopupData.title;
+      document.getElementById("turn-popup-desc").innerText = activeTurnPopupData.desc;
+      document.getElementById("turn-popup-modal").classList.remove("hidden");
+    }
+
+    function clearTurnAlertUI() {
+      activeTurnPopupData = null;
+      popupDismissedForKey = "";
+      document.getElementById("turn-popup-modal").classList.add("hidden");
+      document.getElementById("floating-turn-icon").classList.add("hidden");
+    }
 
     function showVerifiedBanner(msg = "تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!") {
       const el = document.getElementById("verified-banner");
@@ -1003,41 +1098,78 @@
       );
     }
 
+    function updateNotifButtonLabel() {
+      const btn = document.getElementById("btn-notif-perm");
+      if (!btn || !("Notification" in window)) return;
+      if (Notification.permission === "granted") {
+        btn.innerText = "🔔 إشعارات الهاتف مفعّلة";
+      }
+    }
+
     function requestTurnNotificationPermission() {
       if (!("Notification" in window)) {
-        showMsg("customer-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات مباشرة داخل التطبيق.");
+        showMsg("customer-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات المنبثقة داخل التطبيق.");
         return;
       }
       if (Notification.permission === "granted") {
-        showMsg("customer-msg", "إشعارات الدور مفعّلة بالفعل!");
+        updateNotifButtonLabel();
+        showMsg("customer-msg", "إشعارات الهاتف مفعّلة بالفعل!");
         return;
       }
       Notification.requestPermission().then(perm => {
+        updateNotifButtonLabel();
         if (perm === "granted") {
-          showMsg("customer-msg", "تم تفعيل إشعارات الدور بنجاح! سننبهك عندما يبقى زبون أو اثنان قبلك.");
+          showMsg("customer-msg", "تم تفعيل إشعارات الهاتف بنجاح!");
         } else {
-          showMsg("customer-msg", "سيظهر لك التنبيه مباشرة داخل التطبيق عندما يقترب دورك.");
+          showMsg("customer-msg", "تم إبقاء التنبيه المنبثق داخل التطبيق؛ يمكنك تفعيل إشعارات الهاتف من إعدادات المتصفح.");
         }
       });
     }
 
-    function triggerTurnAlert(aheadCount, isServingNow) {
+    function sendPhoneAndPopupTurnAlert(aheadCount, isServingNow) {
       const key = `${myTicketId}-${isServingNow ? "now" : aheadCount}`;
-      if (lastNotifiedTurnKey === key) return;
+      const isNewAlert = lastNotifiedTurnKey !== key;
       lastNotifiedTurnKey = key;
 
-      try {
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      } catch (_e) {}
+      const popupTitle = isServingNow
+        ? "دورك حان الآن!"
+        : `باقي ${aheadCount === 1 ? "زبون واحد فقط" : "زبونان فقط"} قبلك!`;
 
-      const text = isServingNow
-        ? "✂️ دورك حان الآن! توجّه إلى صالون الحلاقة فوراً."
-        : `🔔 تنبيه: باقي ${aheadCount === 1 ? "زبون واحد فقط" : "زبونان فقط"} قبلك! استعد وتوجّه للمحل.`;
+      const popupDesc = isServingNow
+        ? `توجّه الآن إلى ${barber?.name || "صالون الحلاقة"} للبدء بالحلاقة.`
+        : `دورك اقترب في ${barber?.name || "صالون الحلاقة"}، استعد وتوجّه للمحل حتى لا يفوتك دورك.`;
 
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (isNewAlert) {
+        popupDismissedForKey = "";
         try {
-          new Notification("احلقلي — تنبيه الدور", { body: text });
+          if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
         } catch (_e) {}
+
+        if ("Notification" in window && Notification.permission === "granted") {
+          const bodyText = `${popupTitle} — ${popupDesc}`;
+          if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.ready.then(reg => {
+              reg.showNotification("احلقلي — تنبيه الدور", {
+                body: bodyText,
+                tag: `ihligli-turn-${myTicketId}`,
+                renotify: true
+              }).catch(() => {
+                try { new Notification("احلقلي — تنبيه الدور", { body: bodyText }); } catch (_e) {}
+              });
+            });
+          } else {
+            try {
+              new Notification("احلقلي — تنبيه الدور", { body: bodyText });
+            } catch (_e) {}
+          }
+        }
+      }
+
+      if (popupDismissedForKey !== key) {
+        openTurnPopup(popupTitle, popupDesc);
+      } else {
+        activeTurnPopupData = { title: popupTitle, desc: popupDesc };
+        document.getElementById("floating-turn-icon").classList.remove("hidden");
       }
     }
 
@@ -1436,6 +1568,7 @@
         return;
       }
 
+      document.getElementById("verified-banner")?.classList.add("hidden");
       const finalName = nameInp.value.trim() || data.user?.user_metadata?.full_name || email.split("@")[0] || "زبون مسجّل";
       customerAccount = { name: finalName, email, verified: true };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
@@ -1848,6 +1981,7 @@
 
     async function initAuthAndData() {
       detectEmailVerificationReturn();
+      updateNotifButtonLabel();
       renderAd();
       setScreen(activeScreen);
       renderCustomerAccountUI();
@@ -1880,6 +2014,12 @@
 
       await Promise.all([loadAds(), loadBarbersList()]);
       await loadBarberDetails();
+
+      setInterval(() => {
+        if (barber && myTicketId) {
+          loadBarberDetails();
+        }
+      }, 12000);
     }
 
     async function loadBarbersList() {
@@ -2383,9 +2523,6 @@
       renderWalkinServices();
       renderReports();
 
-      const turnAlertEl = document.getElementById("turn-approaching-alert");
-      turnAlertEl.classList.add("hidden");
-
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
         const isServingMe = serving && serving.id === myTicketId;
@@ -2400,10 +2537,9 @@
           document.getElementById("join-form").classList.add("hidden");
 
           if (idx <= 1) {
-            const aheadCount = idx + 1;
-            turnAlertEl.innerText = `🔔 تنبيه: باقي ${aheadCount === 1 ? "زبون واحد فقط" : "زبونان فقط"} قبلك في الطابور! يُرجى التوجّه للمحل الآن.`;
-            turnAlertEl.classList.remove("hidden");
-            triggerTurnAlert(aheadCount, false);
+            sendPhoneAndPopupTurnAlert(idx + 1, false);
+          } else {
+            clearTurnAlertUI();
           }
         } else if (isServingMe) {
           document.getElementById("my-ticket-box").classList.remove("hidden");
@@ -2412,16 +2548,16 @@
           document.getElementById("my-services-info").innerText = serving.selected_services ? `الخدمات: ${serving.selected_services}` : "";
           document.getElementById("join-form").classList.add("hidden");
 
-          turnAlertEl.innerText = "✂️ دورك حان الآن! توجّه إلى كرسي الحلاقة فوراً.";
-          turnAlertEl.classList.remove("hidden");
-          triggerTurnAlert(0, true);
+          sendPhoneAndPopupTurnAlert(0, true);
         } else {
           myTicketId = null;
           localStorage.removeItem("ihligli_ticket_id");
+          clearTurnAlertUI();
           document.getElementById("my-ticket-box").classList.add("hidden");
           document.getElementById("join-form").classList.toggle("hidden", !canOperate);
         }
       } else {
+        clearTurnAlertUI();
         document.getElementById("my-ticket-box").classList.add("hidden");
         document.getElementById("join-form").classList.toggle("hidden", !canOperate);
       }
@@ -2662,7 +2798,9 @@
       }
 
       if ("Notification" in window && Notification.permission === "default") {
-        try { Notification.requestPermission(); } catch (_e) {}
+        try {
+          Notification.requestPermission().then(() => updateNotifButtonLabel());
+        } catch (_e) {}
       }
 
       const summary = summarizeIds(selectedServiceIds, true);
@@ -2701,6 +2839,8 @@
       }
       touchActivityTimestamps();
       lastNotifiedTurnKey = "";
+      popupDismissedForKey = "";
+      activeTurnPopupData = null;
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
       if (!customerAccount) input.value = "";
@@ -2713,7 +2853,7 @@
       if (!myTicketId) return;
       await db.from("queue_entries").update({ status: "cancelled" }).eq("id", myTicketId);
       myTicketId = null;
-      lastNotifiedTurnKey = "";
+      clearTurnAlertUI();
       localStorage.removeItem("ihligli_ticket_id");
       await loadBarberDetails();
     }
