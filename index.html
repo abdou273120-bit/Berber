@@ -473,6 +473,26 @@
       margin-bottom: 12px;
       font-size: 13px;
     }
+    .alert-success {
+      background: rgba(22, 163, 74, 0.26);
+      border: 1px solid #22c55e;
+      color: #bbf7d0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .alert-turn {
+      background: rgba(217, 119, 6, 0.32);
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+      padding: 11px 12px;
+      border-radius: 12px;
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: bold;
+    }
     .msg {
       margin-top: 8px;
       font-size: 12px;
@@ -497,6 +517,10 @@
         <span class="badge badge-open" id="queue-status-badge">جاهز</span>
         <button type="button" class="btn-secondary hidden" id="back-home-btn" onclick="goHome()">🏠 الرئيسية</button>
       </div>
+    </div>
+
+    <div id="verified-banner" class="alert-success hidden">
+      ✅ تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!
     </div>
 
     <div id="session-expiry-alert" class="alert hidden"></div>
@@ -563,16 +587,21 @@
             </div>
             <div class="row">
               <button type="button" class="btn-primary" onclick="loginCustomerAccount()">تسجيل دخول الزبون</button>
-              <button type="button" class="btn-success" onclick="registerCustomerAccount()">إنشاء حساب زبون</button>
+              <button type="button" class="btn-success" onclick="registerCustomerAccount()">إنشاء حساب وتأكيد بالإيميل</button>
             </div>
           </div>
           <div class="msg" id="cust-auth-msg"></div>
         </div>
       </div>
 
+      <!-- البحث والصالونات القريبة ضمن محيط 5 كم -->
       <div class="card">
-        <div class="card-title">💈 ابحث واختر الصالون</div>
-        <div class="row" style="margin-top: 0;">
+        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+          <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
+          <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
+        </div>
+        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» لتحديد موقعك.</div>
+        <div class="row" style="margin-top: 8px;">
           <input
             type="search"
             id="salon-search-input"
@@ -596,8 +625,11 @@
       </div>
 
       <div class="card">
-        <div class="card-title">حالة الطابور الآن</div>
-        <div class="stats">
+        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+          <div class="card-title" style="margin-bottom: 0;">حالة الطابور الآن</div>
+          <button type="button" class="btn-secondary" onclick="requestTurnNotificationPermission()">🔔 تفعيل إشعارات الدور</button>
+        </div>
+        <div class="stats" style="margin-top: 10px;">
           <div class="stat-box">
             <div class="stat-num" id="now-serving">—</div>
             <div class="stat-label">يحلق الآن</div>
@@ -611,6 +643,8 @@
             <div class="stat-label">الوقت التقريبي</div>
           </div>
         </div>
+
+        <div id="turn-approaching-alert" class="alert-turn hidden"></div>
 
         <div id="my-ticket-box" class="queue-item hidden">
           <div>
@@ -718,7 +752,7 @@
 
         <div class="card">
           <div class="card-title">📍 تحديد موقع الصالون</div>
-          <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون.</div>
+          <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون ويُحسب القرب (5 كم).</div>
           <div class="row">
             <button class="btn-success" type="button" onclick="detectCurrentLocation()">📡 تحديد موقعي الآن (GPS)</button>
           </div>
@@ -861,6 +895,7 @@
     const APP_REDIRECT_URL = "https://abdou273120-bit.github.io/Berber/";
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
+    const NEARBY_RADIUS_KM = 5;
 
     const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
     const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -891,6 +926,120 @@
     let customerAccount = JSON.parse(localStorage.getItem("ihligli_customer_account") || "null");
     let customerAccountPanelOpen = false;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
+    let userCoords = JSON.parse(localStorage.getItem("ihligli_user_coords") || "null");
+    let nearby5kmOnly = false;
+    let lastNotifiedTurnKey = "";
+
+    function showVerifiedBanner(msg = "تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!") {
+      const el = document.getElementById("verified-banner");
+      if (!el) return;
+      el.innerText = `✅ ${msg}`;
+      el.classList.remove("hidden");
+    }
+
+    function detectEmailVerificationReturn() {
+      const href = window.location.href || "";
+      const hash = window.location.hash || "";
+      const search = window.location.search || "";
+      if (
+        href.includes("type=signup") ||
+        href.includes("type=email") ||
+        hash.includes("access_token") ||
+        search.includes("code=")
+      ) {
+        showVerifiedBanner("تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!");
+      }
+    }
+
+    function distanceKm(lat1, lon1, lat2, lon2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function getSalonDistanceKm(b) {
+      if (!userCoords || typeof userCoords.lat !== "number" || typeof userCoords.lng !== "number") return null;
+      if (typeof b?.location_lat !== "number" || typeof b?.location_lng !== "number") return null;
+      if (Number.isNaN(b.location_lat) || Number.isNaN(b.location_lng)) return null;
+      return distanceKm(userCoords.lat, userCoords.lng, b.location_lat, b.location_lng);
+    }
+
+    function toggleNearby5kmFilter() {
+      if (nearby5kmOnly) {
+        nearby5kmOnly = false;
+        document.getElementById("btn-nearby-5km").innerText = "📍 الصالونات القريبة (5 كم)";
+        document.getElementById("nearby-status-text").innerText = "عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» للفلترة.";
+        renderCustomerSalonsGrid();
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        showMsg("customer-msg", "المتصفح لا يدعم تحديد الموقع GPS.");
+        return;
+      }
+
+      document.getElementById("nearby-status-text").innerText = "جاري تحديد موقعك للبحث عن الصالونات ضمن 5 كم...";
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          userCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          localStorage.setItem("ihligli_user_coords", JSON.stringify(userCoords));
+          nearby5kmOnly = true;
+          document.getElementById("btn-nearby-5km").innerText = "✅ ضمن 5 كم (إلغاء الفلتر)";
+          document.getElementById("nearby-status-text").innerText = "الصالونات القريبة منك ضمن محيط 5 كم (مرتبة من الأقرب للأبعد).";
+          renderCustomerSalonsGrid();
+        },
+        err => {
+          document.getElementById("nearby-status-text").innerText = "تعذر تحديد موقعك؛ تأكد من تفعيل GPS.";
+          showMsg("customer-msg", `تعذر تحديد الموقع: ${err.message}`);
+        },
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    function requestTurnNotificationPermission() {
+      if (!("Notification" in window)) {
+        showMsg("customer-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات مباشرة داخل التطبيق.");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        showMsg("customer-msg", "إشعارات الدور مفعّلة بالفعل!");
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === "granted") {
+          showMsg("customer-msg", "تم تفعيل إشعارات الدور بنجاح! سننبهك عندما يبقى زبون أو اثنان قبلك.");
+        } else {
+          showMsg("customer-msg", "سيظهر لك التنبيه مباشرة داخل التطبيق عندما يقترب دورك.");
+        }
+      });
+    }
+
+    function triggerTurnAlert(aheadCount, isServingNow) {
+      const key = `${myTicketId}-${isServingNow ? "now" : aheadCount}`;
+      if (lastNotifiedTurnKey === key) return;
+      lastNotifiedTurnKey = key;
+
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      } catch (_e) {}
+
+      const text = isServingNow
+        ? "✂️ دورك حان الآن! توجّه إلى صالون الحلاقة فوراً."
+        : `🔔 تنبيه: باقي ${aheadCount === 1 ? "زبون واحد فقط" : "زبونان فقط"} قبلك! استعد وتوجّه للمحل.`;
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification("احلقلي — تنبيه الدور", { body: text });
+        } catch (_e) {}
+      }
+    }
 
     function getPrefOwnerKey() {
       return customerAccount?.email ? `member:${customerAccount.email}` : "guest";
@@ -1231,7 +1380,7 @@
       renderCustomerAccountUI();
     }
 
-    function registerCustomerAccount() {
+    async function registerCustomerAccount() {
       const nameInp = document.getElementById("cust-auth-name");
       const emailInp = document.getElementById("cust-auth-email");
       const passInp = document.getElementById("cust-auth-password");
@@ -1244,29 +1393,32 @@
         return;
       }
 
-      const accountsMap = JSON.parse(localStorage.getItem("ihligli_customer_accounts_map") || "{}");
-      accountsMap[email] = { name, email, pass };
-      localStorage.setItem("ihligli_customer_accounts_map", JSON.stringify(accountsMap));
+      const { error } = await db.auth.signUp({
+        email,
+        password: pass,
+        options: {
+          emailRedirectTo: APP_REDIRECT_URL,
+          data: { full_name: name, role: "customer" }
+        }
+      });
 
-      customerAccount = { name, email };
+      if (error) {
+        showMsg("cust-auth-msg", `تعذر إرسال رابط التأكيد: ${error.message}`);
+        return;
+      }
+
+      customerAccount = { name, email, verified: false };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
       if (barber) ensureClientRecord(barber.id, email, name);
 
-      const custJoinName = document.getElementById("customer-name-input");
-      if (custJoinName && !custJoinName.value.trim()) {
-        custJoinName.value = name;
-      }
-
       passInp.value = "";
       renderCustomerAccountUI();
-      renderCustomerSalonsGrid();
       renderBarberRegisteredClients();
-      render();
-      showMsg("cust-auth-msg", "تم إنشاء حساب الزبون وحفظ بياناتك بنجاح!");
+      showMsg("cust-auth-msg", "تم إرسال رابط تأكيد الحساب إلى بريدك الإلكتروني! افتح الإيميل لتأكيد الحساب ثم سجّل الدخول.");
     }
 
-    function loginCustomerAccount() {
+    async function loginCustomerAccount() {
       const nameInp = document.getElementById("cust-auth-name");
       const emailInp = document.getElementById("cust-auth-email");
       const passInp = document.getElementById("cust-auth-password");
@@ -1278,18 +1430,14 @@
         return;
       }
 
-      const accountsMap = JSON.parse(localStorage.getItem("ihligli_customer_accounts_map") || "{}");
-      const existing = accountsMap[email];
-      if (existing && existing.pass && existing.pass !== pass) {
-        showMsg("cust-auth-msg", "كلمة المرور غير صحيحة لهذا الحساب.");
+      const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        showMsg("cust-auth-msg", `خطأ في تسجيل الدخول: ${error.message}`);
         return;
       }
 
-      const finalName = nameInp.value.trim() || existing?.name || email.split("@")[0] || "زبون مسجّل";
-      accountsMap[email] = { name: finalName, email, pass };
-      localStorage.setItem("ihligli_customer_accounts_map", JSON.stringify(accountsMap));
-
-      customerAccount = { name: finalName, email };
+      const finalName = nameInp.value.trim() || data.user?.user_metadata?.full_name || email.split("@")[0] || "زبون مسجّل";
+      customerAccount = { name: finalName, email, verified: true };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
       if (barber) ensureClientRecord(barber.id, email, finalName);
@@ -1302,7 +1450,7 @@
       renderCustomerSalonsGrid();
       renderBarberRegisteredClients();
       render();
-      showMsg("cust-auth-msg", `مرحباً بك ${finalName}! تم حفظ حسابك.`);
+      showMsg("cust-auth-msg", `مرحباً بك ${finalName}! تم تسجيل دخولك بنجاح.`);
     }
 
     function logoutCustomerAccount() {
@@ -1457,7 +1605,7 @@
       if (!el) return;
       el.innerText = text;
       clearTimeout(el._t);
-      el._t = setTimeout(() => { el.innerText = ""; }, 4000);
+      el._t = setTimeout(() => { el.innerText = ""; }, 4500);
     }
 
     function escapeHtml(str) {
@@ -1602,15 +1750,28 @@
       const likedSet = new Set(prefs.liked || []);
 
       const q = (document.getElementById("salon-search-input")?.value || "").trim().toLowerCase();
-      const filtered = q
-        ? allBarbers.filter(b =>
-            String(b.name || "").toLowerCase().includes(q) ||
-            String(b.location_label || "").toLowerCase().includes(q) ||
-            String(b.slug_or_code || "").toLowerCase().includes(q)
-          )
-        : allBarbers.slice();
+      let filtered = allBarbers.map(b => ({ b, dist: getSalonDistanceKm(b) }));
 
-      filtered.sort((a, b) => {
+      if (nearby5kmOnly && userCoords) {
+        filtered = filtered.filter(item => typeof item.dist === "number" && item.dist <= NEARBY_RADIUS_KM);
+      }
+
+      if (q) {
+        filtered = filtered.filter(({ b }) =>
+          String(b.name || "").toLowerCase().includes(q) ||
+          String(b.location_label || "").toLowerCase().includes(q) ||
+          String(b.slug_or_code || "").toLowerCase().includes(q)
+        );
+      }
+
+      filtered.sort((itemA, itemB) => {
+        const a = itemA.b;
+        const b = itemB.b;
+
+        if (nearby5kmOnly && typeof itemA.dist === "number" && typeof itemB.dist === "number") {
+          return itemA.dist - itemB.dist;
+        }
+
         const aFav = favSet.has(a.id) ? 1 : 0;
         const bFav = favSet.has(b.id) ? 1 : 0;
         if (bFav !== aFav) return bFav - aFav;
@@ -1623,11 +1784,13 @@
       });
 
       if (!filtered.length) {
-        grid.innerHTML = `<div class="sub-brand">لا يوجد صالون مطابق لبحثك "${escapeHtml(q)}".</div>`;
+        grid.innerHTML = nearby5kmOnly
+          ? `<div class="sub-brand">لا توجد صالونات محددة الموقع ضمن 5 كم من مكانك حالياً.</div>`
+          : `<div class="sub-brand">لا يوجد صالون مطابق لبحثك "${escapeHtml(q)}".</div>`;
         return;
       }
 
-      grid.innerHTML = filtered.map(b => {
+      grid.innerHTML = filtered.map(({ b, dist }) => {
         const isSelected = barber && barber.id === b.id;
         const isFav = favSet.has(b.id);
         const isLiked = likedSet.has(b.id);
@@ -1640,7 +1803,10 @@
           ? `<span class="badge badge-open">مفتوح</span>`
           : `<span class="badge badge-closed">مغلق</span>`;
 
-        const locSub = b.location_label ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label)}</div>` : "";
+        const distText = typeof dist === "number" ? ` • ${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}` : "";
+        const locSub = (b.location_label || distText)
+          ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label || "موقع الصالون")}${escapeHtml(distText)}</div>`
+          : "";
         const priorityBadge = isFav
           ? `<span class="badge badge-walkin">⭐ مميزة</span>`
           : (isLiked ? `<span class="badge badge-serving">👍 معجب بها</span>` : "");
@@ -1681,6 +1847,7 @@
     }
 
     async function initAuthAndData() {
+      detectEmailVerificationReturn();
       renderAd();
       setScreen(activeScreen);
       renderCustomerAccountUI();
@@ -1693,7 +1860,10 @@
         localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
       }
 
-      db.auth.onAuthStateChange(async (_event, session) => {
+      db.auth.onAuthStateChange(async (event, session) => {
+        if (event === "SIGNED_IN" && (window.location.hash.includes("access_token") || window.location.search.includes("code="))) {
+          showVerifiedBanner("تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!");
+        }
         currentUser = session?.user || null;
         if (currentUser) {
           localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
@@ -1973,6 +2143,7 @@
         return;
       }
 
+      document.getElementById("verified-banner")?.classList.add("hidden");
       localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
       const userId = data.user?.id;
       await loadBarbersList();
@@ -2212,6 +2383,9 @@
       renderWalkinServices();
       renderReports();
 
+      const turnAlertEl = document.getElementById("turn-approaching-alert");
+      turnAlertEl.classList.add("hidden");
+
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
         const isServingMe = serving && serving.id === myTicketId;
@@ -2224,12 +2398,23 @@
           document.getElementById("my-services-info").innerText =
             `${item.selected_services ? "الخدمات: " + item.selected_services + " • " : ""}الانتظار التقريبي: ${myWaitBefore} د • السعر: ${Number(item.total_price) || 0} د.ج`;
           document.getElementById("join-form").classList.add("hidden");
+
+          if (idx <= 1) {
+            const aheadCount = idx + 1;
+            turnAlertEl.innerText = `🔔 تنبيه: باقي ${aheadCount === 1 ? "زبون واحد فقط" : "زبونان فقط"} قبلك في الطابور! يُرجى التوجّه للمحل الآن.`;
+            turnAlertEl.classList.remove("hidden");
+            triggerTurnAlert(aheadCount, false);
+          }
         } else if (isServingMe) {
           document.getElementById("my-ticket-box").classList.remove("hidden");
           document.getElementById("my-pos").innerText = "دورك الآن ✂️";
           document.getElementById("my-name").innerText = serving.customer_name;
           document.getElementById("my-services-info").innerText = serving.selected_services ? `الخدمات: ${serving.selected_services}` : "";
           document.getElementById("join-form").classList.add("hidden");
+
+          turnAlertEl.innerText = "✂️ دورك حان الآن! توجّه إلى كرسي الحلاقة فوراً.";
+          turnAlertEl.classList.remove("hidden");
+          triggerTurnAlert(0, true);
         } else {
           myTicketId = null;
           localStorage.removeItem("ihligli_ticket_id");
@@ -2476,6 +2661,10 @@
         return;
       }
 
+      if ("Notification" in window && Notification.permission === "default") {
+        try { Notification.requestPermission(); } catch (_e) {}
+      }
+
       const summary = summarizeIds(selectedServiceIds, true);
       const fallbackMin = barber.avg_service_minutes || 15;
       const taggedName = customerAccount ? `${name} (حساب)` : `${name} (زائر)`;
@@ -2511,6 +2700,7 @@
         return;
       }
       touchActivityTimestamps();
+      lastNotifiedTurnKey = "";
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
       if (!customerAccount) input.value = "";
@@ -2523,6 +2713,7 @@
       if (!myTicketId) return;
       await db.from("queue_entries").update({ status: "cancelled" }).eq("id", myTicketId);
       myTicketId = null;
+      lastNotifiedTurnKey = "";
       localStorage.removeItem("ihligli_ticket_id");
       await loadBarberDetails();
     }
