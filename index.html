@@ -144,6 +144,46 @@
       background: rgba(2, 132, 199, 0.25);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+    .barber-menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .barber-menu-btn {
+      background: rgba(11, 19, 32, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 16px 10px;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .barber-menu-btn:hover {
+      transform: translateY(-2px);
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.22);
+    }
+    .barber-menu-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+    .barber-menu-label {
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .barber-sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
     .card {
       background: rgba(19, 32, 51, 0.52);
       backdrop-filter: blur(8px);
@@ -806,6 +846,7 @@
       </div>
 
       <div id="barber-dashboard-box" class="hidden">
+        <!-- الشريط العلوي الدائم للوحة الحلاق -->
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
             <div>
@@ -822,195 +863,261 @@
           <div class="msg" id="barber-msg"></div>
         </div>
 
-        <!-- قالب بطاقات الباقات (مجانية + مدفوعة مع الحفاظ على الظهور في البحث) -->
-        <div class="card" id="barber-plans-card">
-          <div class="card-title">💎 باقات الصالون والظهور</div>
-          <div class="sub-brand">الباقة المجانية تبقى ظاهرة في البحث دائماً، والباقات المدفوعة تمنح أولوية أعلى وبدون إعلانات.</div>
+        <!-- القائمة الرئيسية بالأيقونات -->
+        <div id="barber-hub-menu" class="card">
+          <div class="card-title">📌 أقسام إدارة صالونك</div>
+          <div class="barber-menu-grid">
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('queue')">
+              <span class="barber-menu-icon">✂️</span>
+              <span class="barber-menu-label">الطابور والنداء</span>
+            </button>
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('services')">
+              <span class="barber-menu-icon">🛠️</span>
+              <span class="barber-menu-label">إدارة الخدمات</span>
+            </button>
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('plans')">
+              <span class="barber-menu-icon">💎</span>
+              <span class="barber-menu-label">الباقات والاشتراك</span>
+            </button>
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('reports')">
+              <span class="barber-menu-icon">📊</span>
+              <span class="barber-menu-label">التقارير اليومية</span>
+            </button>
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('loyalty')">
+              <span class="barber-menu-icon">🎁</span>
+              <span class="barber-menu-label">الوفاء والتخفيضات</span>
+            </button>
+            <button type="button" class="barber-menu-btn" onclick="openBarberSection('settings')">
+              <span class="barber-menu-icon">📍</span>
+              <span class="barber-menu-label">الموقع والخلفية</span>
+            </button>
+          </div>
+        </div>
 
-          <div class="plans-grid">
-            <div class="plan-card" id="plan-card-free">
-              <div class="plan-top">
-                <strong>🆓 الباقة المجانية (Starter)</strong>
-                <span class="plan-price">0 د.ج</span>
+        <!-- قسم 1: الطابور والنداء -->
+        <div id="barber-sec-queue" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card">
+            <div class="card-title">الزبون الحالي والنداء</div>
+            <div class="queue-item" style="margin-bottom: 10px;">
+              <div>
+                <div class="badge badge-serving">قيد الحلاقة</div>
+                <div style="margin-top: 6px; font-size: 16px; font-weight: bold;" id="barber-serving-name">لا يوجد أحد حالياً</div>
+                <div class="sub-brand" id="barber-serving-details"></div>
               </div>
-              <ul class="plan-list">
-                <li>✅ ظهور كامل في البحث للزبائن</li>
-                <li>✅ إدارة طابور أساسية</li>
-                <li>⚠️ ميزات محدودة + إعلانات خفيفة</li>
-              </ul>
-              <button type="button" class="btn-secondary" style="width:100%;" onclick="selectSalonPlan('free')">اعتماد الباقة المجانية</button>
+              <button class="btn-success" onclick="callNextCustomer()">⏭️ الزبون التالي</button>
             </div>
 
-            <div class="plan-card featured" id="plan-card-pro">
-              <div class="plan-top">
-                <strong>⭐ باقة Pro الشهرية</strong>
-                <span class="plan-price">اشتراك شهري</span>
-              </div>
-              <ul class="plan-list">
-                <li>✅ أولوية ظهور أعلى من المجانية (بعد المفضلة)</li>
-                <li>✅ بدون إعلانات مزعجة في واجهة الصالون</li>
-                <li>✅ تقارير يومية وبرنامج وفاء متكامل</li>
-              </ul>
-              <button type="button" class="btn-primary" style="width:100%;" onclick="selectSalonPlan('pro')">تفعيل / طلب باقة Pro</button>
+            <div class="card-title" style="margin-top: 14px;">إضافة زبون حضر للمحل مباشرة</div>
+            <div class="sub-brand" style="margin-bottom: 4px;">اختر الخدمة أو الخدمات المطلوبة لهذا الزبون:</div>
+            <div id="walkin-services-list"></div>
+
+            <div class="summary-box" id="walkin-summary">
+              خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
             </div>
 
-            <div class="plan-card" id="plan-card-premium">
-              <div class="plan-top">
-                <strong>👑 باقة Premium</strong>
-                <span class="plan-price">الأعلى تميزاً</span>
-              </div>
-              <ul class="plan-list">
-                <li>✅ قمة الأولوية للمدفوعين (بعد المفضلة)</li>
-                <li>✅ شارة تميّز + دعم أولوية</li>
-                <li>✅ واجهة نظيفة تماماً بدون إعلانات</li>
-              </ul>
-              <button type="button" class="btn-success" style="width:100%;" onclick="selectSalonPlan('premium')">تفعيل / طلب باقة Premium</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">🎁 تخفيضات الزبائن المسجّلين والأوفياء</div>
-          <div class="sub-brand">حدد نسبة التخفيض وعدد المرات منذ آخر تخفيض، ويمكنك إضافة تخفيض إضافي على المرات الإجمالية.</div>
-
-          <div class="sub-brand" style="margin-top: 8px; color: #7dd3fc;">1) تخفيض حسب المرات منذ آخر تخفيض:</div>
-          <div class="row">
-            <input type="number" id="loyalty-discount-input" placeholder="نسبة التخفيض % (مثال: 10)" min="0" max="90" />
-            <input type="number" id="loyalty-visits-input" placeholder="عدد المرات منذ آخر تخفيض (مثال: 4)" min="1" max="200" />
-          </div>
-
-          <div class="sub-brand" style="margin-top: 8px; color: #fde68a;">2) تخفيض حسب إجمالي المرات عند الصالون:</div>
-          <div class="row">
-            <input type="number" id="milestone-discount-input" placeholder="نسبة تخفيض الإجمالي % (مثال: 15)" min="0" max="90" />
-            <input type="number" id="milestone-visits-input" placeholder="إجمالي المرات المطلوبة (مثال: 10)" min="1" max="500" />
-          </div>
-
-          <div class="row">
-            <button type="button" class="btn-success" onclick="saveLoyaltyDiscount()">💾 حفظ إعدادات التخفيض</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">🏅 الزبائن المسجّلون والمستفيدون من التخفيض</div>
-          <div class="sub-brand">كل زبون يظهر بعدد مراته الإجمالية وعدد مراته منذ آخر تخفيض، مع تمييز المستحقين للتخفيض الآن.</div>
-          <div id="barber-registered-clients-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">📍 تحديد موقع الصالون</div>
-          <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون ويُحسب القرب (5 كم).</div>
-          <div class="row">
-            <button class="btn-success" type="button" onclick="detectCurrentLocation()">📡 تحديد موقعي الآن (GPS)</button>
-          </div>
-          <div class="row">
-            <input type="text" id="salon-location-label" placeholder="وصف الموقع أو الحي (مثال: وسط المدينة قرب البريد)" />
-          </div>
-          <div class="row">
-            <input type="number" step="any" id="salon-location-lat" placeholder="خط العرض (Lat)" />
-            <input type="number" step="any" id="salon-location-lng" placeholder="خط الطول (Lng)" />
-          </div>
-          <div class="row">
-            <input type="url" id="salon-location-url" placeholder="رابط خرائط اختياري (https://maps.google.com/...)" />
-            <button class="btn-primary" type="button" onclick="saveSalonLocation()">💾 حفظ الموقع</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">🖼️ صورة خلفية الصالون</div>
-          <div class="sub-brand">تظهر كخلفية خاصة بواجهة صالونك للزبائن.</div>
-          <div class="row">
-            <input type="file" id="salon-bg-file" accept="image/*" />
-            <button class="btn-primary" onclick="uploadSalonBackground()">رفع الخلفية</button>
-            <button class="btn-secondary" onclick="clearSalonBackground()">إزالة الخلفية</button>
-          </div>
-          <img id="salon-bg-preview" class="bg-preview hidden" alt="خلفية الصالون" />
-        </div>
-
-        <div class="card">
-          <div class="card-title">📊 إحصائيات وتقارير اليوم</div>
-          <div class="stats">
-            <div class="stat-box">
-              <div class="stat-num" id="rep-done-count">0</div>
-              <div class="stat-label">زبائن منجزون</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-num" id="rep-revenue">0 د.ج</div>
-              <div class="stat-label">مدخول اليوم</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-num" id="rep-minutes">0 د</div>
-              <div class="stat-label">وقت العمل</div>
-            </div>
-          </div>
-          <div class="stats-2">
-            <div class="stat-box">
-              <div class="stat-num" style="font-size:14px;" id="rep-top-service">—</div>
-              <div class="stat-label">الخدمة الأكثر طلباً</div>
-            </div>
-            <div class="stat-box">
-              <div class="stat-num" style="font-size:14px;" id="rep-walkin-ratio">0 / 0</div>
-              <div class="stat-label">حضور مباشر / أونلاين</div>
-            </div>
-          </div>
-          <div class="report-highlight" id="rep-summary-text">
-            لا توجد طلبات منجزة لليوم بعد.
-          </div>
-          <div id="rep-recent-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title" id="service-form-title">إدارة الخدمات (إضافة / تعديل / توفر / صور)</div>
-          <div class="row">
-            <input type="text" id="service-title-input" placeholder="اسم الخدمة (مثال: حلاقة + لحية)" maxlength="50" />
-          </div>
-          <div class="row">
-            <input type="number" id="service-duration-input" placeholder="المدة بالدقائق (مثال: 20)" min="1" max="300" />
-            <input type="number" id="service-price-input" placeholder="الثمن (مثال: 500)" min="0" step="any" />
-          </div>
-          <div class="row">
-            <input type="file" id="service-image-file" accept="image/*" />
-            <button class="btn-primary" id="save-service-btn" onclick="saveService()">+ حفظ الخدمة</button>
-            <button class="btn-secondary hidden" id="cancel-edit-btn" onclick="resetServiceForm()">إلغاء التعديل</button>
-          </div>
-          <div id="barber-services-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">الزبون الحالي والنداء</div>
-          <div class="queue-item" style="margin-bottom: 10px;">
-            <div>
-              <div class="badge badge-serving">قيد الحلاقة</div>
-              <div style="margin-top: 6px; font-size: 16px; font-weight: bold;" id="barber-serving-name">لا يوجد أحد حالياً</div>
-              <div class="sub-brand" id="barber-serving-details"></div>
-            </div>
-            <button class="btn-success" onclick="callNextCustomer()">⏭️ الزبون التالي</button>
-          </div>
-
-          <div class="card-title" style="margin-top: 14px;">إضافة زبون حضر للمحل مباشرة</div>
-          <div class="sub-brand" style="margin-bottom: 4px;">اختر الخدمة أو الخدمات المطلوبة لهذا الزبون:</div>
-          <div id="walkin-services-list"></div>
-
-          <div class="summary-box" id="walkin-summary">
-            خدمات الزبون المباشر: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
-          </div>
-
-          <div class="row">
-            <input type="text" id="walkin-name-input" placeholder="اسم الزبون (أو اتركه فارغاً)" maxlength="40" />
-            <button class="btn-primary" onclick="addWalkIn()">+ إضافة</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
-          <div id="barber-queue-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="danger-zone">
-            <div class="card-title" style="color: #fca5a5; margin-bottom: 4px;">🗑️ حذف الصالون نهائياً</div>
-            <div class="sub-brand">سيتم حذف صالونك وكل بياناته المرتبطة من التطبيق بشكل نهائي ولا يمكن التراجع عن ذلك.</div>
             <div class="row">
-              <button type="button" class="btn-danger" onclick="deleteSalonPermanently()">حذف الصالون نهائياً</button>
+              <input type="text" id="walkin-name-input" placeholder="اسم الزبون (أو اتركه فارغاً)" maxlength="40" />
+              <button class="btn-primary" onclick="addWalkIn()">+ إضافة</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">قائمة الانتظار (<span id="barber-waiting-total">0</span>)</div>
+            <div id="barber-queue-list"></div>
+          </div>
+        </div>
+
+        <!-- قسم 2: إدارة الخدمات -->
+        <div id="barber-sec-services" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card">
+            <div class="card-title" id="service-form-title">إدارة الخدمات (إضافة / تعديل / توفر / صور)</div>
+            <div class="row">
+              <input type="text" id="service-title-input" placeholder="اسم الخدمة (مثال: حلاقة + لحية)" maxlength="50" />
+            </div>
+            <div class="row">
+              <input type="number" id="service-duration-input" placeholder="المدة بالدقائق (مثال: 20)" min="1" max="300" />
+              <input type="number" id="service-price-input" placeholder="الثمن (مثال: 500)" min="0" step="any" />
+            </div>
+            <div class="row">
+              <input type="file" id="service-image-file" accept="image/*" />
+              <button class="btn-primary" id="save-service-btn" onclick="saveService()">+ حفظ الخدمة</button>
+              <button class="btn-secondary hidden" id="cancel-edit-btn" onclick="resetServiceForm()">إلغاء التعديل</button>
+            </div>
+            <div id="barber-services-list"></div>
+          </div>
+        </div>
+
+        <!-- قسم 3: الباقات والاشتراك -->
+        <div id="barber-sec-plans" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card" id="barber-plans-card">
+            <div class="card-title">💎 باقات الصالون والظهور</div>
+            <div class="sub-brand">الباقة المجانية تبقى ظاهرة في البحث دائماً، والباقات المدفوعة تمنح أولوية أعلى وبدون إعلانات.</div>
+
+            <div class="plans-grid">
+              <div class="plan-card" id="plan-card-free">
+                <div class="plan-top">
+                  <strong>🆓 الباقة المجانية (Starter)</strong>
+                  <span class="plan-price">0 د.ج</span>
+                </div>
+                <ul class="plan-list">
+                  <li>✅ ظهور كامل في البحث للزبائن</li>
+                  <li>✅ إدارة طابور أساسية</li>
+                  <li>⚠️ ميزات محدودة + إعلانات خفيفة</li>
+                </ul>
+                <button type="button" class="btn-secondary" style="width:100%;" onclick="selectSalonPlan('free')">اعتماد الباقة المجانية</button>
+              </div>
+
+              <div class="plan-card featured" id="plan-card-pro">
+                <div class="plan-top">
+                  <strong>⭐ باقة Pro الشهرية</strong>
+                  <span class="plan-price">اشتراك شهري</span>
+                </div>
+                <ul class="plan-list">
+                  <li>✅ أولوية ظهور أعلى من المجانية (بعد المفضلة)</li>
+                  <li>✅ بدون إعلانات مزعجة في واجهة الصالون</li>
+                  <li>✅ تقارير يومية وبرنامج وفاء متكامل</li>
+                </ul>
+                <button type="button" class="btn-primary" style="width:100%;" onclick="selectSalonPlan('pro')">تفعيل / طلب باقة Pro</button>
+              </div>
+
+              <div class="plan-card" id="plan-card-premium">
+                <div class="plan-top">
+                  <strong>👑 باقة Premium</strong>
+                  <span class="plan-price">الأعلى تميزاً</span>
+                </div>
+                <ul class="plan-list">
+                  <li>✅ قمة الأولوية للمدفوعين (بعد المفضلة)</li>
+                  <li>✅ شارة تميّز + دعم أولوية</li>
+                  <li>✅ واجهة نظيفة تماماً بدون إعلانات</li>
+                </ul>
+                <button type="button" class="btn-success" style="width:100%;" onclick="selectSalonPlan('premium')">تفعيل / طلب باقة Premium</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- قسم 4: التقارير اليومية -->
+        <div id="barber-sec-reports" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card">
+            <div class="card-title">📊 إحصائيات وتقارير اليوم</div>
+            <div class="stats">
+              <div class="stat-box">
+                <div class="stat-num" id="rep-done-count">0</div>
+                <div class="stat-label">زبائن منجزون</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num" id="rep-revenue">0 د.ج</div>
+                <div class="stat-label">مدخول اليوم</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num" id="rep-minutes">0 د</div>
+                <div class="stat-label">وقت العمل</div>
+              </div>
+            </div>
+            <div class="stats-2">
+              <div class="stat-box">
+                <div class="stat-num" style="font-size:14px;" id="rep-top-service">—</div>
+                <div class="stat-label">الخدمة الأكثر طلباً</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-num" style="font-size:14px;" id="rep-walkin-ratio">0 / 0</div>
+                <div class="stat-label">حضور مباشر / أونلاين</div>
+              </div>
+            </div>
+            <div class="report-highlight" id="rep-summary-text">
+              لا توجد طلبات منجزة لليوم بعد.
+            </div>
+            <div id="rep-recent-list"></div>
+          </div>
+        </div>
+
+        <!-- قسم 5: الوفاء والتخفيضات -->
+        <div id="barber-sec-loyalty" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card">
+            <div class="card-title">🎁 تخفيضات الزبائن المسجّلين والأوفياء</div>
+            <div class="sub-brand">حدد نسبة التخفيض وعدد المرات منذ آخر تخفيض، ويمكنك إضافة تخفيض إضافي على المرات الإجمالية.</div>
+
+            <div class="sub-brand" style="margin-top: 8px; color: #7dd3fc;">1) تخفيض حسب المرات منذ آخر تخفيض:</div>
+            <div class="row">
+              <input type="number" id="loyalty-discount-input" placeholder="نسبة التخفيض % (مثال: 10)" min="0" max="90" />
+              <input type="number" id="loyalty-visits-input" placeholder="عدد المرات منذ آخر تخفيض (مثال: 4)" min="1" max="200" />
+            </div>
+
+            <div class="sub-brand" style="margin-top: 8px; color: #fde68a;">2) تخفيض حسب إجمالي المرات عند الصالون:</div>
+            <div class="row">
+              <input type="number" id="milestone-discount-input" placeholder="نسبة تخفيض الإجمالي % (مثال: 15)" min="0" max="90" />
+              <input type="number" id="milestone-visits-input" placeholder="إجمالي المرات المطلوبة (مثال: 10)" min="1" max="500" />
+            </div>
+
+            <div class="row">
+              <button type="button" class="btn-success" onclick="saveLoyaltyDiscount()">💾 حفظ إعدادات التخفيض</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🏅 الزبائن المسجّلون والمستفيدون من التخفيض</div>
+            <div class="sub-brand">كل زبون يظهر بعدد مراته الإجمالية وعدد مراته منذ آخر تخفيض، مع تمييز المستحقين للتخفيض الآن.</div>
+            <div id="barber-registered-clients-list"></div>
+          </div>
+        </div>
+
+        <!-- قسم 6: الموقع والخلفية -->
+        <div id="barber-sec-settings" class="barber-section hidden">
+          <div class="barber-sub-header">
+            <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
+          </div>
+          <div class="card">
+            <div class="card-title">📍 تحديد موقع الصالون</div>
+            <div class="sub-brand">حدد موقعك الحالي بـ GPS أو اكتب وصف الحي/العنوان ليظهر للزبون ويُحسب القرب (5 كم).</div>
+            <div class="row">
+              <button class="btn-success" type="button" onclick="detectCurrentLocation()">📡 تحديد موقعي الآن (GPS)</button>
+            </div>
+            <div class="row">
+              <input type="text" id="salon-location-label" placeholder="وصف الموقع أو الحي (مثال: وسط المدينة قرب البريد)" />
+            </div>
+            <div class="row">
+              <input type="number" step="any" id="salon-location-lat" placeholder="خط العرض (Lat)" />
+              <input type="number" step="any" id="salon-location-lng" placeholder="خط الطول (Lng)" />
+            </div>
+            <div class="row">
+              <input type="url" id="salon-location-url" placeholder="رابط خرائط اختياري (https://maps.google.com/...)" />
+              <button class="btn-primary" type="button" onclick="saveSalonLocation()">💾 حفظ الموقع</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🖼️ صورة خلفية الصالون</div>
+            <div class="sub-brand">تظهر كخلفية خاصة بواجهة صالونك للزبائن.</div>
+            <div class="row">
+              <input type="file" id="salon-bg-file" accept="image/*" />
+              <button class="btn-primary" onclick="uploadSalonBackground()">رفع الخلفية</button>
+              <button class="btn-secondary" onclick="clearSalonBackground()">إزالة الخلفية</button>
+            </div>
+            <img id="salon-bg-preview" class="bg-preview hidden" alt="خلفية الصالون" />
+          </div>
+
+          <div class="card">
+            <div class="danger-zone">
+              <div class="card-title" style="color: #fca5a5; margin-bottom: 4px;">🗑️ حذف الصالون نهائياً</div>
+              <div class="sub-brand">سيتم حذف صالونك وكل بياناته المرتبطة من التطبيق بشكل نهائي ولا يمكن التراجع عن ذلك.</div>
+              <div class="row">
+                <button type="button" class="btn-danger" onclick="deleteSalonPermanently()">حذف الصالون نهائياً</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1124,6 +1231,21 @@
     let popupDismissedForKey = "";
     let activeTurnPopupData = null;
 
+    function openBarberSection(section) {
+      const menu = document.getElementById("barber-hub-menu");
+      const sections = document.querySelectorAll(".barber-section");
+
+      if (section === "menu") {
+        menu?.classList.remove("hidden");
+        sections.forEach(el => el.classList.add("hidden"));
+      } else {
+        menu?.classList.add("hidden");
+        sections.forEach(el => el.classList.add("hidden"));
+        document.getElementById(`barber-sec-${section}`)?.classList.remove("hidden");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
     function getSalonPlanTier(b = barber) {
       if (!b) return "free";
       const localPlans = JSON.parse(localStorage.getItem("ihligli_salon_plans_v1") || "{}");
@@ -1138,10 +1260,6 @@
       if (tier === "premium") return 3;
       if (tier === "pro") return 2;
       return 1;
-    }
-
-    function isPaidSalon(b) {
-      return getPlanRank(b) >= 2;
     }
 
     function applyAdVisibilityByPlan() {
@@ -1163,7 +1281,6 @@
       localPlans[barber.id] = normalized;
       localStorage.setItem("ihligli_salon_plans_v1", JSON.stringify(localPlans));
 
-      // محاولة الحفظ في قاعدة البيانات إن كان العمود plan_tier موجوداً في جدول barbers
       await db.from("barbers").update({ plan_tier: normalized }).eq("id", barber.id);
       barber.plan_tier = normalized;
 
@@ -1607,6 +1724,7 @@
       document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
       document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
       document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
+      if (activeScreen === "barber") openBarberSection("menu");
       applyAdVisibilityByPlan();
     }
 
@@ -1619,6 +1737,7 @@
       touchActivityTimestamps();
       if (role === "barber") {
         setScreen("barber");
+        openBarberSection("menu");
         renderAuthState();
       } else {
         setScreen("customer");
@@ -1943,7 +2062,6 @@
         );
       }
 
-      // الأولوية: 1) المفضلة، 2) المدفوعة قبل المجانية، 3) المعجب بها، 4) القرب عند تفعيل 5 كم
       filtered.sort((itemA, itemB) => {
         const a = itemA.b;
         const b = itemB.b;
@@ -2203,6 +2321,7 @@
         if (createdBarber) {
           barber = createdBarber;
           localStorage.setItem("ihligli_selected_barber_id", String(createdBarber.id));
+          openBarberSection("menu");
           await loadBarbersList();
           await loadBarberDetails();
           showMsg("barber-msg", "تم إنشاء حسابك وصالونك بنجاح!");
@@ -2230,6 +2349,7 @@
       if (owned) {
         barber = owned;
         localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
+        openBarberSection("menu");
         renderCustomerSalonsGrid();
         await loadBarberDetails();
         showMsg("barber-msg", `مرحباً بك في صالون ${owned.name || ""}!`);
@@ -2241,6 +2361,7 @@
       localStorage.removeItem("ihligli_barber_last_active");
       currentUser = null;
       resetServiceForm();
+      openBarberSection("menu");
       setAuthMode("login");
       renderAuthState();
     }
