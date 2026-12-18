@@ -199,44 +199,6 @@
       margin-bottom: 10px;
       color: #f8fafc;
     }
-    .plans-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .plan-card {
-      background: rgba(11, 19, 32, 0.58);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      border-radius: 14px;
-      padding: 12px 14px;
-    }
-    .plan-card.active-plan {
-      border-color: #38bdf8;
-      background: rgba(2, 132, 199, 0.2);
-    }
-    .plan-card.featured {
-      border-color: #f59e0b;
-    }
-    .plan-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .plan-price {
-      font-size: 14px;
-      font-weight: bold;
-      color: #fde68a;
-    }
-    .plan-list {
-      margin: 6px 0 10px;
-      padding-right: 18px;
-      font-size: 12px;
-      color: #e2e8f0;
-      line-height: 1.65;
-    }
     .salons-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -256,11 +218,6 @@
     .salon-icon-card:hover {
       transform: translateY(-2px);
       border-color: rgba(56, 189, 248, 0.75);
-    }
-    .salon-icon-card.active {
-      border-color: #38bdf8;
-      border-width: 2px;
-      background: rgba(2, 132, 199, 0.25);
     }
     .salon-banner {
       width: 100%;
@@ -544,6 +501,15 @@
       color: #cbd5e1;
       font-size: 11px;
       padding: 4px 6px;
+    }
+    #ad-network-container {
+      margin-top: 8px;
+      min-height: 54px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      border-radius: 10px;
     }
     .alert {
       background: rgba(220, 38, 38, 0.32);
@@ -1111,7 +1077,15 @@
     const STORAGE_BUCKET = "ahlaqly-media";
     const NEARBY_RADIUS_KM = 5;
     const PLANS_ENABLED = false;
-    const AD_NETWORK_SCRIPT_URL = ""; // ضع رابط سكريبت المنصة الإعلانية للويب هنا عند توفره
+
+    const ADSTERRA_BANNER_CONFIG = {
+      key: "1dfebdb3e8724dddc3d1a763529d3cb1",
+      format: "iframe",
+      height: 50,
+      width: 320,
+      params: {},
+      src: "https://bauval.org/22/1dfebdb3e8724dddc3d1a763529d3cb1"
+    };
 
     const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
     const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1198,13 +1172,24 @@
     let lastNotifiedTurnKey = "";
     let popupDismissedForKey = "";
     let activeTurnPopupData = null;
+    let adsterraMounted = false;
 
-    function mountAdNetworkScript(scriptSrc, containerId = "ad-network-container") {
+    function mountAdsterraBanner(containerId = "ad-network-container") {
       const container = document.getElementById(containerId);
-      if (!container || !scriptSrc) return;
-      container.innerHTML = "";
+      if (!container || adsterraMounted) return;
+      adsterraMounted = true;
+
+      window.atOptions = {
+        key: ADSTERRA_BANNER_CONFIG.key,
+        format: ADSTERRA_BANNER_CONFIG.format,
+        height: ADSTERRA_BANNER_CONFIG.height,
+        width: ADSTERRA_BANNER_CONFIG.width,
+        params: ADSTERRA_BANNER_CONFIG.params
+      };
+
       const s = document.createElement("script");
-      s.src = scriptSrc;
+      s.src = ADSTERRA_BANNER_CONFIG.src;
+      s.setAttribute("data-cfasync", "false");
       s.async = true;
       s.onerror = () => {
         container.innerHTML = "";
@@ -1895,9 +1880,7 @@
         adIndex = 0;
       }
       renderAd();
-      if (AD_NETWORK_SCRIPT_URL) {
-        mountAdNetworkScript(AD_NETWORK_SCRIPT_URL);
-      }
+      mountAdsterraBanner();
     }
 
     function showMsg(elId, text) {
@@ -2734,3 +2717,4 @@
   </script>
 </body>
 </html>
+ 
