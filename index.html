@@ -511,6 +511,15 @@
       overflow: hidden;
       border-radius: 10px;
     }
+    .privacy-footer-link {
+      text-align: center;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .privacy-footer-link a {
+      color: #94a3b8;
+      text-decoration: underline;
+    }
     .alert {
       background: rgba(220, 38, 38, 0.32);
       border: 1px solid #ef4444;
@@ -616,7 +625,7 @@
   </button>
 
   <div class="app" id="app-root">
-    <div class="top-bar">
+    <div class="top-bar" id="main-top-bar">
       <div>
         <div class="brand">✂️ احلقلي</div>
         <div class="sub-brand" id="barber-name">مرحباً بك في احلقلي</div>
@@ -1064,6 +1073,9 @@
         </div>
       </div>
       <div id="ad-network-container"></div>
+      <div class="privacy-footer-link">
+        <a href="./privacy.html">سياسة الخصوصية</a>
+      </div>
     </footer>
   </div>
 
@@ -1664,6 +1676,7 @@
       document.getElementById("view-landing").classList.toggle("hidden", activeScreen !== "landing");
       document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
       document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
+      document.getElementById("main-top-bar")?.classList.toggle("hidden", activeScreen === "landing");
       document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
       if (activeScreen === "customer") setCustomerDetailMode(false);
       if (activeScreen === "barber") openBarberSection("menu");
