@@ -695,124 +695,136 @@
 
     <!-- واجهة الزبون -->
     <div id="view-customer" class="hidden">
-      <div class="card">
-        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
-          <div>
-            <div class="card-title" style="margin-bottom: 2px;">👤 وضع دخول الزبون</div>
-            <div class="sub-brand" id="customer-mode-status">زائر / ضيف</div>
-          </div>
-          <span class="badge badge-walkin" id="loyalty-status-badge">حساب زائر</span>
-        </div>
-
-        <div class="row" style="margin-top: 10px;">
-          <button type="button" class="btn-secondary" id="btn-guest-mode" onclick="selectGuestMode()">🚶 المتابعة كضيف</button>
-          <button type="button" class="btn-primary" id="btn-member-mode" onclick="toggleCustomerAccountPanel()">📧 حساب زبون (إيميل)</button>
-        </div>
-
-        <div id="customer-account-panel" class="hidden" style="margin-top: 10px;">
-          <div id="customer-logged-in-box" class="queue-item hidden" style="margin-top: 0;">
+      <!-- شاشة قائمة الصالونات والبحث (الواجهة الأمامية للزبون) -->
+      <div id="customer-directory-view">
+        <div class="card">
+          <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
             <div>
-              <div><strong id="cust-acc-name">زبون مسجّل</strong></div>
-              <div class="sub-brand" id="cust-acc-email">—</div>
-              <div class="sub-brand" id="cust-loyalty-summary" style="color: #86efac;"></div>
+              <div class="card-title" style="margin-bottom: 2px;">👤 وضع دخول الزبون</div>
+              <div class="sub-brand" id="customer-mode-status">زائر / ضيف</div>
             </div>
-            <button type="button" class="btn-danger" onclick="logoutCustomerAccount()">خروج من الحساب</button>
+            <span class="badge badge-walkin" id="loyalty-status-badge">حساب زائر</span>
           </div>
 
-          <div id="customer-auth-form">
+          <div class="row" style="margin-top: 10px;">
+            <button type="button" class="btn-secondary" id="btn-guest-mode" onclick="selectGuestMode()">🚶 المتابعة كضيف</button>
+            <button type="button" class="btn-primary" id="btn-member-mode" onclick="toggleCustomerAccountPanel()">📧 حساب زبون (إيميل)</button>
+          </div>
+
+          <div id="customer-account-panel" class="hidden" style="margin-top: 10px;">
+            <div id="customer-logged-in-box" class="queue-item hidden" style="margin-top: 0;">
+              <div>
+                <div><strong id="cust-acc-name">زبون مسجّل</strong></div>
+                <div class="sub-brand" id="cust-acc-email">—</div>
+                <div class="sub-brand" id="cust-loyalty-summary" style="color: #86efac;"></div>
+              </div>
+              <button type="button" class="btn-danger" onclick="logoutCustomerAccount()">خروج من الحساب</button>
+            </div>
+
+            <div id="customer-auth-form">
+              <div class="row">
+                <input type="text" id="cust-auth-name" placeholder="اسمك الكامل (اختياري عند الدخول)" maxlength="40" />
+              </div>
+              <div class="row">
+                <input type="email" id="cust-auth-email" placeholder="بريدك الإلكتروني (إيميل الزبون)" />
+                <input type="password" id="cust-auth-password" placeholder="كلمة المرور (6 أحرف+)" />
+              </div>
+              <div class="row">
+                <button type="button" class="btn-primary" onclick="loginCustomerAccount()">تسجيل دخول الزبون</button>
+                <button type="button" class="btn-success" onclick="registerCustomerAccount()">إنشاء حساب وتأكيد بالإيميل</button>
+              </div>
+            </div>
+            <div class="msg" id="cust-auth-msg"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+            <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
+            <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
+          </div>
+          <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.</div>
+          <div class="row" style="margin-top: 8px;">
+            <input
+              type="search"
+              id="salon-search-input"
+              placeholder="🔍 ابحث باسم الصالون أو الحي/الموقع..."
+              oninput="renderCustomerSalonsGrid()"
+            />
+            <button type="button" class="btn-secondary" onclick="clearSalonSearch()">مسح</button>
+          </div>
+          <div class="salons-grid" id="customer-salons-grid"></div>
+          <div class="msg" id="customer-msg"></div>
+        </div>
+      </div>
+
+      <!-- صفحة الصالون الداخلية (تظهر فقط عند النقر على صالون) -->
+      <div id="customer-salon-detail-view" class="hidden">
+        <div class="barber-sub-header">
+          <button type="button" class="btn-secondary" onclick="backToSalonsDirectory()">← رجوع للصالونات</button>
+          <span class="badge badge-serving" id="detail-salon-name-badge">صالون</span>
+        </div>
+
+        <div class="card" id="customer-location-card">
+          <div class="card-title">📍 معلومات وموقع الصالون</div>
+          <div class="location-box" style="margin-top: 0;">
+            <div>
+              <div id="customer-location-text" style="font-size: 13px;">لم يحدد الحلاق موقع الصالون بعد.</div>
+              <div class="sub-brand" id="customer-coords-text"></div>
+            </div>
+            <a id="customer-map-link" href="#" target="_blank" rel="noopener noreferrer" class="map-link-btn hidden">🗺️ فتح في الخريطة</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
+            <div class="card-title" style="margin-bottom: 0;">حالة الطابور والخدمات</div>
+            <button type="button" class="btn-secondary" id="btn-notif-perm" onclick="requestTurnNotificationPermission()">🔔 إشعارات الهاتف</button>
+          </div>
+          <div class="stats" style="margin-top: 10px;">
+            <div class="stat-box">
+              <div class="stat-num" id="now-serving">—</div>
+              <div class="stat-label">يحلق الآن</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="waiting-count">0</div>
+              <div class="stat-label">منتظرون قبلك</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="est-wait">0 د</div>
+              <div class="stat-label">الوقت التقريبي</div>
+            </div>
+          </div>
+
+          <div id="my-ticket-box" class="queue-item hidden">
+            <div>
+              <div><strong>دورك في الطابور: #<span id="my-pos">—</span></strong></div>
+              <div class="sub-brand">الاسم: <span id="my-name">—</span></div>
+              <div class="sub-brand" id="my-services-info"></div>
+            </div>
+            <button class="btn-danger" onclick="cancelMyTicket()">إلغاء دوري</button>
+          </div>
+
+          <div id="join-form">
+            <div class="card-title" style="margin-top: 4px;">الخدمات التي يقدمها الصالون (اختر الخدمة المطلوبة):</div>
+            <div id="customer-services-list"></div>
+
+            <div class="summary-box" id="selection-summary">
+              الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
+            </div>
+
             <div class="row">
-              <input type="text" id="cust-auth-name" placeholder="اسمك الكامل (اختياري عند الدخول)" maxlength="40" />
-            </div>
-            <div class="row">
-              <input type="email" id="cust-auth-email" placeholder="بريدك الإلكتروني (إيميل الزبون)" />
-              <input type="password" id="cust-auth-password" placeholder="كلمة المرور (6 أحرف+)" />
-            </div>
-            <div class="row">
-              <button type="button" class="btn-primary" onclick="loginCustomerAccount()">تسجيل دخول الزبون</button>
-              <button type="button" class="btn-success" onclick="registerCustomerAccount()">إنشاء حساب وتأكيد بالإيميل</button>
+              <input type="text" id="customer-name-input" placeholder="اكتب اسمك للدخول مجاناً..." maxlength="40" />
+              <button class="btn-primary" onclick="joinQueue()">دخول الطابور</button>
             </div>
           </div>
-          <div class="msg" id="cust-auth-msg"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
-          <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
-          <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
-        </div>
-        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.</div>
-        <div class="row" style="margin-top: 8px;">
-          <input
-            type="search"
-            id="salon-search-input"
-            placeholder="🔍 ابحث باسم الصالون أو الحي/الموقع..."
-            oninput="renderCustomerSalonsGrid()"
-          />
-          <button type="button" class="btn-secondary" onclick="clearSalonSearch()">مسح</button>
-        </div>
-        <div class="salons-grid" id="customer-salons-grid"></div>
-      </div>
-
-      <div class="card" id="customer-location-card">
-        <div class="card-title">📍 موقع الصالون</div>
-        <div class="location-box" style="margin-top: 0;">
-          <div>
-            <div id="customer-location-text" style="font-size: 13px;">لم يحدد الحلاق موقع الصالون بعد.</div>
-            <div class="sub-brand" id="customer-coords-text"></div>
-          </div>
-          <a id="customer-map-link" href="#" target="_blank" rel="noopener noreferrer" class="map-link-btn hidden">🗺️ فتح في الخريطة</a>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
-          <div class="card-title" style="margin-bottom: 0;">حالة الطابور الآن</div>
-          <button type="button" class="btn-secondary" id="btn-notif-perm" onclick="requestTurnNotificationPermission()">🔔 إشعارات الهاتف</button>
-        </div>
-        <div class="stats" style="margin-top: 10px;">
-          <div class="stat-box">
-            <div class="stat-num" id="now-serving">—</div>
-            <div class="stat-label">يحلق الآن</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="waiting-count">0</div>
-            <div class="stat-label">منتظرون قبلك</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-num" id="est-wait">0 د</div>
-            <div class="stat-label">الوقت التقريبي</div>
-          </div>
+          <div class="msg" id="customer-detail-msg"></div>
         </div>
 
-        <div id="my-ticket-box" class="queue-item hidden">
-          <div>
-            <div><strong>دورك في الطابور: #<span id="my-pos">—</span></strong></div>
-            <div class="sub-brand">الاسم: <span id="my-name">—</span></div>
-            <div class="sub-brand" id="my-services-info"></div>
-          </div>
-          <button class="btn-danger" onclick="cancelMyTicket()">إلغاء دوري</button>
+        <div class="card">
+          <div class="card-title">قائمة المنتظرين</div>
+          <div id="customer-queue-list"></div>
         </div>
-
-        <div id="join-form">
-          <div class="card-title" style="margin-top: 4px;">اختر الخدمة أو الخدمات المطلوبة:</div>
-          <div id="customer-services-list"></div>
-
-          <div class="summary-box" id="selection-summary">
-            الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج
-          </div>
-
-          <div class="row">
-            <input type="text" id="customer-name-input" placeholder="اكتب اسمك للدخول مجاناً..." maxlength="40" />
-            <button class="btn-primary" onclick="joinQueue()">دخول الطابور</button>
-          </div>
-        </div>
-        <div class="msg" id="customer-msg"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">قائمة المنتظرين</div>
-        <div id="customer-queue-list"></div>
       </div>
     </div>
 
@@ -846,7 +858,6 @@
       </div>
 
       <div id="barber-dashboard-box" class="hidden">
-        <!-- الشريط العلوي الدائم للوحة الحلاق -->
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
             <div>
@@ -863,7 +874,6 @@
           <div class="msg" id="barber-msg"></div>
         </div>
 
-        <!-- القائمة الرئيسية بالأيقونات -->
         <div id="barber-hub-menu" class="card">
           <div class="card-title">📌 أقسام إدارة صالونك</div>
           <div class="barber-menu-grid">
@@ -894,7 +904,6 @@
           </div>
         </div>
 
-        <!-- قسم 1: الطابور والنداء -->
         <div id="barber-sec-queue" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -930,7 +939,6 @@
           </div>
         </div>
 
-        <!-- قسم 2: إدارة الخدمات -->
         <div id="barber-sec-services" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -953,7 +961,6 @@
           </div>
         </div>
 
-        <!-- قسم 3: الباقات والاشتراك -->
         <div id="barber-sec-plans" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -1005,7 +1012,6 @@
           </div>
         </div>
 
-        <!-- قسم 4: التقارير اليومية -->
         <div id="barber-sec-reports" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -1043,7 +1049,6 @@
           </div>
         </div>
 
-        <!-- قسم 5: الوفاء والتخفيضات -->
         <div id="barber-sec-loyalty" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -1076,7 +1081,6 @@
           </div>
         </div>
 
-        <!-- قسم 6: الموقع والخلفية -->
         <div id="barber-sec-settings" class="barber-section hidden">
           <div class="barber-sub-header">
             <button type="button" class="btn-secondary" onclick="openBarberSection('menu')">← رجوع للوحة التحكم</button>
@@ -1124,6 +1128,7 @@
       </div>
     </div>
 
+    <!-- شريط الإعلانات يبقى في الأسفل في مكانه -->
     <footer class="ad-footer" id="ahlaqly-ad-footer" aria-label="مساحة إعلانية">
       <div class="ad-header">
         <span class="ad-tag">إعلان</span>
@@ -1222,6 +1227,7 @@
     let editingServiceId = null;
     let currentUser = null;
     let activeScreen = localStorage.getItem("ihligli_active_screen") || "landing";
+    let customerSalonOpen = false;
     let customerAccount = JSON.parse(localStorage.getItem("ihligli_customer_account") || "null");
     let customerAccountPanelOpen = false;
     let myTicketId = Number(localStorage.getItem("ihligli_ticket_id") || 0) || null;
@@ -1230,6 +1236,22 @@
     let lastNotifiedTurnKey = "";
     let popupDismissedForKey = "";
     let activeTurnPopupData = null;
+
+    function setCustomerDetailMode(isOpen) {
+      customerSalonOpen = Boolean(isOpen);
+      document.getElementById("customer-directory-view")?.classList.toggle("hidden", customerSalonOpen);
+      document.getElementById("customer-salon-detail-view")?.classList.toggle("hidden", !customerSalonOpen);
+      if (customerSalonOpen && barber) {
+        const badge = document.getElementById("detail-salon-name-badge");
+        if (badge) badge.innerText = barber.name || "صالون الحلاقة";
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function backToSalonsDirectory() {
+      setCustomerDetailMode(false);
+      renderCustomerSalonsGrid();
+    }
 
     function openBarberSection(section) {
       const menu = document.getElementById("barber-hub-menu");
@@ -1408,20 +1430,20 @@
     function requestTurnNotificationPermission() {
       if (myTicketId) tagOneSignalTicket(myTicketId);
       if (!("Notification" in window)) {
-        showMsg("customer-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات المنبثقة داخل التطبيق.");
+        showMsg("customer-detail-msg", "متصفحك لا يدعم إشعارات النظام؛ ستصلك التنبيهات المنبثقة داخل التطبيق.");
         return;
       }
       if (Notification.permission === "granted") {
         updateNotifButtonLabel();
-        showMsg("customer-msg", "إشعارات الهاتف مفعّلة بالفعل!");
+        showMsg("customer-detail-msg", "إشعارات الهاتف مفعّلة بالفعل!");
         return;
       }
       Notification.requestPermission().then(perm => {
         updateNotifButtonLabel();
         if (perm === "granted") {
-          showMsg("customer-msg", "تم تفعيل إشعارات الهاتف بنجاح!");
+          showMsg("customer-detail-msg", "تم تفعيل إشعارات الهاتف بنجاح!");
         } else {
-          showMsg("customer-msg", "تم إبقاء التنبيه المنبثق داخل التطبيق.");
+          showMsg("customer-detail-msg", "تم إبقاء التنبيه المنبثق داخل التطبيق.");
         }
       });
     }
@@ -1724,6 +1746,7 @@
       document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
       document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
       document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
+      if (activeScreen === "customer") setCustomerDetailMode(false);
       if (activeScreen === "barber") openBarberSection("menu");
       applyAdVisibilityByPlan();
     }
@@ -1741,6 +1764,7 @@
         renderAuthState();
       } else {
         setScreen("customer");
+        setCustomerDetailMode(false);
         renderCustomerAccountUI();
         renderCustomerSalonsGrid();
         render();
@@ -1989,16 +2013,21 @@
     }
 
     function applySalonBackground() {
-      const bgUrl = barber?.cover_image_url ? sanitizeUrl(barber.cover_image_url) : "";
+      const bgUrl = (activeScreen === "customer" && customerSalonOpen && barber?.cover_image_url)
+        ? sanitizeUrl(barber.cover_image_url)
+        : "";
       const previewEl = document.getElementById("salon-bg-preview");
       if (bgUrl && bgUrl !== "#top") {
         document.body.style.backgroundImage = `url("${bgUrl}")`;
         document.body.classList.add("has-salon-bg");
-        if (previewEl) { previewEl.src = bgUrl; previewEl.classList.remove("hidden"); }
       } else {
         document.body.style.backgroundImage = "";
         document.body.classList.remove("has-salon-bg");
-        if (previewEl) { previewEl.removeAttribute("src"); previewEl.classList.add("hidden"); }
+      }
+      const ownBg = barber?.cover_image_url ? sanitizeUrl(barber.cover_image_url) : "";
+      if (previewEl) {
+        if (ownBg && ownBg !== "#top") { previewEl.src = ownBg; previewEl.classList.remove("hidden"); }
+        else { previewEl.removeAttribute("src"); previewEl.classList.add("hidden"); }
       }
     }
 
@@ -2065,18 +2094,14 @@
       filtered.sort((itemA, itemB) => {
         const a = itemA.b;
         const b = itemB.b;
-
         const aFav = favSet.has(a.id) ? 1 : 0;
         const bFav = favSet.has(b.id) ? 1 : 0;
         if (bFav !== aFav) return bFav - aFav;
-
         const rankDiff = getPlanRank(b) - getPlanRank(a);
         if (rankDiff !== 0) return rankDiff;
-
         const aLiked = likedSet.has(a.id) ? 1 : 0;
         const bLiked = likedSet.has(b.id) ? 1 : 0;
         if (bLiked !== aLiked) return bLiked - aLiked;
-
         if (nearby5kmOnly && typeof itemA.dist === "number" && typeof itemB.dist === "number") {
           return itemA.dist - itemB.dist;
         }
@@ -2091,7 +2116,6 @@
       }
 
       grid.innerHTML = filtered.map(({ b, dist }) => {
-        const isSelected = barber && barber.id === b.id;
         const isFav = favSet.has(b.id);
         const isLiked = likedSet.has(b.id);
         const tier = getSalonPlanTier(b);
@@ -2109,7 +2133,7 @@
           : (tier === "pro" ? `<span class="badge badge-serving">⭐ Pro</span>` : `<span class="badge badge-unavail">مجاني</span>`);
 
         return `
-          <div class="salon-icon-card ${isSelected ? "active" : ""}" onclick="selectSalonById(${b.id})">
+          <div class="salon-icon-card" onclick="selectSalonById(${b.id})">
             ${bannerHtml}
             <div class="salon-card-body">
               <div class="salon-card-top">
@@ -2138,7 +2162,7 @@
       localStorage.setItem("ihligli_selected_barber_id", String(found.id));
       selectedServiceIds = [];
       walkinServiceIds = [];
-      renderCustomerSalonsGrid();
+      setCustomerDetailMode(true);
       await loadBarberDetails();
     }
 
@@ -2483,6 +2507,8 @@
       const subActive = barber.subscription_status === "active";
       const canOperate = subActive && Boolean(barber.is_queue_open);
       document.getElementById("barber-name").innerText = barber.name || "صالون الحلاقة";
+      const detailBadge = document.getElementById("detail-salon-name-badge");
+      if (detailBadge) detailBadge.innerText = barber.name || "صالون الحلاقة";
       document.getElementById("sub-alert").classList.toggle("hidden", subActive);
 
       const badge = document.getElementById("queue-status-badge");
@@ -2635,10 +2661,10 @@
     }
 
     async function joinQueue() {
-      if (!barber || barber.subscription_status !== "active" || !barber.is_queue_open) { showMsg("customer-msg", "الطابور غير متاح."); return; }
+      if (!barber || barber.subscription_status !== "active" || !barber.is_queue_open) { showMsg("customer-detail-msg", "الطابور غير متاح."); return; }
       const input = document.getElementById("customer-name-input");
       const name = input.value.trim() || (customerAccount ? customerAccount.name : "");
-      if (!name) { showMsg("customer-msg", "اكتب اسمك أولاً."); return; }
+      if (!name) { showMsg("customer-detail-msg", "اكتب اسمك أولاً."); return; }
       const summary = summarizeIds(selectedServiceIds, true);
       const fallbackMin = barber.avg_service_minutes || 15;
       const taggedName = customerAccount ? `${name} (حساب)` : `${name} (زائر)`;
@@ -2652,7 +2678,7 @@
         const retry = await db.from("queue_entries").insert([insertPayload]).select().single();
         data = retry.data; error = retry.error;
       }
-      if (error) { showMsg("customer-msg", "حدث خطأ أثناء الدخول."); return; }
+      if (error) { showMsg("customer-detail-msg", "حدث خطأ أثناء الدخول."); return; }
       touchActivityTimestamps();
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
