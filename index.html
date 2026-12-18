@@ -483,6 +483,7 @@
       padding: 9px 11px;
       border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.16);
+      margin-bottom: 8px;
     }
     .ad-actions {
       display: flex;
@@ -503,7 +504,6 @@
       padding: 4px 6px;
     }
     #ad-network-container {
-      margin-top: 8px;
       min-height: 54px;
       display: flex;
       justify-content: center;
@@ -1047,13 +1047,13 @@
       </div>
     </div>
 
-    <!-- شريط الإعلانات يبقى في الأسفل في مكانه -->
+    <!-- شريط الإعلانات: بطاقة الإعلان اليدوي مجمّدة/مخفية، وبانر Adsterra ظاهر -->
     <footer class="ad-footer" id="ahlaqly-ad-footer" aria-label="مساحة إعلانية">
-      <div class="ad-header">
+      <div class="ad-header" id="ad-header">
         <span class="ad-tag">إعلان</span>
-        <span class="sub-brand" id="ad-counter">1 / 1</span>
+        <span class="sub-brand hidden" id="ad-counter">1 / 1</span>
       </div>
-      <div class="ad-card" id="ad-slot">
+      <div class="ad-card hidden" id="ad-slot">
         <div>
           <div style="font-size: 13px; font-weight: bold;" id="ad-title">مستلزمات وعناية الحلاقة</div>
           <div class="sub-brand" id="ad-desc">أدوات حلاقة ومنتجات عناية باللحية والشعر للصالونات والأفراد.</div>
@@ -1077,6 +1077,7 @@
     const STORAGE_BUCKET = "ahlaqly-media";
     const NEARBY_RADIUS_KM = 5;
     const PLANS_ENABLED = false;
+    const MANUAL_ADS_ENABLED = false;
 
     const ADSTERRA_BANNER_CONFIG = {
       key: "1dfebdb3e8724dddc3d1a763529d3cb1",
@@ -1193,7 +1194,7 @@
       s.async = true;
       s.onerror = () => {
         container.innerHTML = "";
-        renderAd();
+        renderAd(true);
       };
       container.appendChild(s);
     }
@@ -1851,7 +1852,16 @@
       document.getElementById("auth-msg").innerText = "";
     }
 
-    function renderAd() {
+    function renderAd(forceFallback = false) {
+      const adSlot = document.getElementById("ad-slot");
+      const adCounter = document.getElementById("ad-counter");
+      const showManual = MANUAL_ADS_ENABLED || forceFallback;
+
+      if (adSlot) adSlot.classList.toggle("hidden", !showManual);
+      if (adCounter) adCounter.classList.toggle("hidden", !showManual);
+
+      if (!showManual) return;
+
       const list = getActiveAds();
       const ad = list[adIndex % list.length];
       const safeUrl = sanitizeUrl(ad.target_url);
@@ -2717,4 +2727,3 @@
   </script>
 </body>
 </html>
- 
