@@ -1,34 +1,27 @@
 {
-  "id": "./",
-  "name": "احلقلي — إدارة طوابير الحلاقة",
+  "name": "احلقلي - Ahlaqly",
   "short_name": "احلقلي",
-  "description": "نظام إدارة طوابير وخدمات الحلاقة والمداخيل في الوقت الفعلي",
-  "start_url": "./",
-  "scope": "./",
+  "description": "تطبيق إدارة طوابير ومواعيد الحلاقة وحجز الدور بسهولة للزبائن والحلاقين.",
+  "start_url": "/Berber/",
+  "scope": "/Berber/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b1320",
   "theme_color": "#0b1320",
-  "dir": "rtl",
   "lang": "ar",
+  "dir": "rtl",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/1995/1995470.png",
+      "src": "/Berber/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/1995/1995470.png",
+      "src": "/Berber/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/1995/1995470.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
