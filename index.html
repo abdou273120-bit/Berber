@@ -19,12 +19,14 @@
       background: #0b1320;
       color: #f8fafc;
       padding: 14px;
+      padding-bottom: 84px;
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
       transition: background-image 0.25s ease;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
     }
+    body.hide-ads { padding-bottom: 24px; }
     body.has-salon-bg::before {
       content: "";
       position: fixed;
@@ -156,6 +158,44 @@
       font-weight: bold;
       margin-bottom: 10px;
       color: #f8fafc;
+    }
+    .plans-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .plan-card {
+      background: rgba(11, 19, 32, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .plan-card.active-plan {
+      border-color: #38bdf8;
+      background: rgba(2, 132, 199, 0.2);
+    }
+    .plan-card.featured {
+      border-color: #f59e0b;
+    }
+    .plan-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .plan-price {
+      font-size: 14px;
+      font-weight: bold;
+      color: #fde68a;
+    }
+    .plan-list {
+      margin: 6px 0 10px;
+      padding-right: 18px;
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.65;
     }
     .salons-grid {
       display: grid;
@@ -413,10 +453,10 @@
       margin-top: 12px;
     }
     .ad-footer {
-      background: rgba(16, 27, 44, 0.56);
+      background: rgba(16, 27, 44, 0.88);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 14px;
       padding: 10px 12px;
       margin-top: 14px;
@@ -661,7 +701,7 @@
           <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
           <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
         </div>
-        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» للفلترة.</div>
+        <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.</div>
         <div class="row" style="margin-top: 8px;">
           <input
             type="search"
@@ -780,6 +820,53 @@
             <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
           </div>
           <div class="msg" id="barber-msg"></div>
+        </div>
+
+        <!-- قالب بطاقات الباقات (مجانية + مدفوعة مع الحفاظ على الظهور في البحث) -->
+        <div class="card" id="barber-plans-card">
+          <div class="card-title">💎 باقات الصالون والظهور</div>
+          <div class="sub-brand">الباقة المجانية تبقى ظاهرة في البحث دائماً، والباقات المدفوعة تمنح أولوية أعلى وبدون إعلانات.</div>
+
+          <div class="plans-grid">
+            <div class="plan-card" id="plan-card-free">
+              <div class="plan-top">
+                <strong>🆓 الباقة المجانية (Starter)</strong>
+                <span class="plan-price">0 د.ج</span>
+              </div>
+              <ul class="plan-list">
+                <li>✅ ظهور كامل في البحث للزبائن</li>
+                <li>✅ إدارة طابور أساسية</li>
+                <li>⚠️ ميزات محدودة + إعلانات خفيفة</li>
+              </ul>
+              <button type="button" class="btn-secondary" style="width:100%;" onclick="selectSalonPlan('free')">اعتماد الباقة المجانية</button>
+            </div>
+
+            <div class="plan-card featured" id="plan-card-pro">
+              <div class="plan-top">
+                <strong>⭐ باقة Pro الشهرية</strong>
+                <span class="plan-price">اشتراك شهري</span>
+              </div>
+              <ul class="plan-list">
+                <li>✅ أولوية ظهور أعلى من المجانية (بعد المفضلة)</li>
+                <li>✅ بدون إعلانات مزعجة في واجهة الصالون</li>
+                <li>✅ تقارير يومية وبرنامج وفاء متكامل</li>
+              </ul>
+              <button type="button" class="btn-primary" style="width:100%;" onclick="selectSalonPlan('pro')">تفعيل / طلب باقة Pro</button>
+            </div>
+
+            <div class="plan-card" id="plan-card-premium">
+              <div class="plan-top">
+                <strong>👑 باقة Premium</strong>
+                <span class="plan-price">الأعلى تميزاً</span>
+              </div>
+              <ul class="plan-list">
+                <li>✅ قمة الأولوية للمدفوعين (بعد المفضلة)</li>
+                <li>✅ شارة تميّز + دعم أولوية</li>
+                <li>✅ واجهة نظيفة تماماً بدون إعلانات</li>
+              </ul>
+              <button type="button" class="btn-success" style="width:100%;" onclick="selectSalonPlan('premium')">تفعيل / طلب باقة Premium</button>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -930,7 +1017,7 @@
       </div>
     </div>
 
-    <footer class="ad-footer" aria-label="مساحة إعلانية">
+    <footer class="ad-footer" id="ahlaqly-ad-footer" aria-label="مساحة إعلانية">
       <div class="ad-header">
         <span class="ad-tag">إعلان</span>
         <span class="sub-brand" id="ad-counter">1 / 1</span>
@@ -952,7 +1039,7 @@
     const SUPABASE_URL = "https://ntsuvdymkkzmaawqbxcz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_4bDH7Tp_ko7o27rj8Xw3RA_eHTuCgKU";
     const ONESIGNAL_APP_ID = "532ac445-f432-496b-93f0-13a5c1d2199c";
-    const NOTIFY_WEBHOOK_URL = ""; // ضع هنا رابط Supabase Edge Function أو Webhook لإرسال إشعارات OneSignal من الخلفية
+    const NOTIFY_WEBHOOK_URL = "";
     const APP_REDIRECT_URL = "https://abdou273120-bit.github.io/Berber/";
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
@@ -980,9 +1067,6 @@
       if (!ticketId) return;
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          await OneSignal.Slingshot.pushSlingshot();
-        } catch (_e) {}
         try {
           await OneSignal.Notifications.requestPermission();
           await OneSignal.User.addTag("ticket_id", String(ticketId));
@@ -1039,6 +1123,59 @@
     let lastNotifiedTurnKey = "";
     let popupDismissedForKey = "";
     let activeTurnPopupData = null;
+
+    function getSalonPlanTier(b = barber) {
+      if (!b) return "free";
+      const localPlans = JSON.parse(localStorage.getItem("ihligli_salon_plans_v1") || "{}");
+      const raw = String(b.plan_tier || localPlans[b.id] || "free").toLowerCase();
+      if (raw === "premium" || raw === "vip") return "premium";
+      if (raw === "pro" || raw === "paid" || raw === "monthly") return "pro";
+      return "free";
+    }
+
+    function getPlanRank(b) {
+      const tier = getSalonPlanTier(b);
+      if (tier === "premium") return 3;
+      if (tier === "pro") return 2;
+      return 1;
+    }
+
+    function isPaidSalon(b) {
+      return getPlanRank(b) >= 2;
+    }
+
+    function applyAdVisibilityByPlan() {
+      const tier = activeScreen === "barber" && currentUser ? getSalonPlanTier(barber) : "free";
+      const hideAds = tier === "pro" || tier === "premium";
+      document.body.classList.toggle("hide-ads", hideAds);
+      document.getElementById("ahlaqly-ad-footer")?.classList.toggle("hidden", hideAds);
+
+      ["free", "pro", "premium"].forEach(t => {
+        const card = document.getElementById(`plan-card-${t}`);
+        if (card) card.classList.toggle("active-plan", getSalonPlanTier(barber) === t);
+      });
+    }
+
+    async function selectSalonPlan(tier) {
+      if (!barber) return;
+      const normalized = ["free", "pro", "premium"].includes(tier) ? tier : "free";
+      const localPlans = JSON.parse(localStorage.getItem("ihligli_salon_plans_v1") || "{}");
+      localPlans[barber.id] = normalized;
+      localStorage.setItem("ihligli_salon_plans_v1", JSON.stringify(localPlans));
+
+      // محاولة الحفظ في قاعدة البيانات إن كان العمود plan_tier موجوداً في جدول barbers
+      await db.from("barbers").update({ plan_tier: normalized }).eq("id", barber.id);
+      barber.plan_tier = normalized;
+
+      applyAdVisibilityByPlan();
+      renderCustomerSalonsGrid();
+      showMsg(
+        "barber-msg",
+        normalized === "free"
+          ? "تم اعتماد الباقة المجانية (الظهور في البحث محفوظ + إعلانات خفيفة)."
+          : `تم تسجيل اختيار باقة ${normalized.toUpperCase()} (أولوية ظهور أعلى وبدون إعلانات).`
+      );
+    }
 
     function openTurnPopup(title, desc) {
       activeTurnPopupData = { title, desc };
@@ -1115,7 +1252,7 @@
       if (nearby5kmOnly) {
         nearby5kmOnly = false;
         document.getElementById("btn-nearby-5km").innerText = "📍 الصالونات القريبة (5 كم)";
-        document.getElementById("nearby-status-text").innerText = "عرض جميع الصالونات — اضغط «الصالونات القريبة (5 كم)» للفلترة.";
+        document.getElementById("nearby-status-text").innerText = "الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.";
         renderCustomerSalonsGrid();
         return;
       }
@@ -1132,7 +1269,7 @@
           localStorage.setItem("ihligli_user_coords", JSON.stringify(userCoords));
           nearby5kmOnly = true;
           document.getElementById("btn-nearby-5km").innerText = "✅ ضمن 5 كم (إلغاء الفلتر)";
-          document.getElementById("nearby-status-text").innerText = "الصالونات القريبة منك ضمن محيط 5 كم (مرتبة من الأقرب للأبعد).";
+          document.getElementById("nearby-status-text").innerText = "الصالونات ضمن 5 كم (مرتبة حسب المفضلة ثم المدفوعة ثم القرب).";
           renderCustomerSalonsGrid();
         },
         err => {
@@ -1167,7 +1304,7 @@
         if (perm === "granted") {
           showMsg("customer-msg", "تم تفعيل إشعارات الهاتف بنجاح!");
         } else {
-          showMsg("customer-msg", "تم إبقاء التنبيه المنبثق داخل التطبيق؛ يمكنك تفعيل إشعارات الهاتف من إعدادات المتصفح.");
+          showMsg("customer-msg", "تم إبقاء التنبيه المنبثق داخل التطبيق.");
         }
       });
     }
@@ -1259,12 +1396,7 @@
 
     function getBarberDiscountConfig(b = barber) {
       if (!b) {
-        return {
-          cycleDiscountPct: 0,
-          cycleVisitsReq: 0,
-          milestoneDiscountPct: 0,
-          milestoneVisitsReq: 0
-        };
+        return { cycleDiscountPct: 0, cycleVisitsReq: 0, milestoneDiscountPct: 0, milestoneVisitsReq: 0 };
       }
       const localMap = JSON.parse(localStorage.getItem("ihligli_barber_discount_cfg") || "{}");
       const localCfg = localMap[b.id] || {};
@@ -1294,12 +1426,7 @@
       const cleanEmail = String(email).trim().toLowerCase();
       const map = getClientStatsMap(salonId);
       if (!map[cleanEmail]) {
-        map[cleanEmail] = {
-          email: cleanEmail,
-          name: name || cleanEmail.split("@")[0],
-          totalVisits: 0,
-          visitsSinceDiscount: 0
-        };
+        map[cleanEmail] = { email: cleanEmail, name: name || cleanEmail.split("@")[0], totalVisits: 0, visitsSinceDiscount: 0 };
         saveClientStatsMap(salonId, map);
       } else if (name && name.trim()) {
         map[cleanEmail].name = name.trim();
@@ -1312,22 +1439,15 @@
       const cfg = getBarberDiscountConfig(b);
       let pct = 0;
       const reasons = [];
-
       if (cfg.cycleDiscountPct > 0 && cfg.cycleVisitsReq > 0 && visitsSinceDiscount >= cfg.cycleVisitsReq) {
         if (cfg.cycleDiscountPct > pct) pct = cfg.cycleDiscountPct;
         reasons.push(`${visitsSinceDiscount}/${cfg.cycleVisitsReq} مرات منذ آخر تخفيض`);
       }
-
       if (cfg.milestoneDiscountPct > 0 && cfg.milestoneVisitsReq > 0 && totalVisits >= cfg.milestoneVisitsReq) {
         if (cfg.milestoneDiscountPct > pct) pct = cfg.milestoneDiscountPct;
         reasons.push(`إجمالي ${totalVisits}/${cfg.milestoneVisitsReq}+ مرات`);
       }
-
-      return {
-        eligible: pct > 0,
-        discountPercent: pct,
-        reason: reasons.join(" • ")
-      };
+      return { eligible: pct > 0, discountPercent: pct, reason: reasons.join(" • ") };
     }
 
     function getCurrentCustomerDiscountInfo() {
@@ -1336,11 +1456,7 @@
       }
       const rec = ensureClientRecord(barber.id, customerAccount.email, customerAccount.name);
       const evalRes = evaluateClientDiscount(rec.totalVisits, rec.visitsSinceDiscount, barber);
-      return {
-        ...evalRes,
-        totalVisits: rec.totalVisits,
-        visitsSinceDiscount: rec.visitsSinceDiscount
-      };
+      return { ...evalRes, totalVisits: rec.totalVisits, visitsSinceDiscount: rec.visitsSinceDiscount };
     }
 
     function getLoyaltyDiscountPercent() {
@@ -1361,29 +1477,18 @@
         : (customerAccount && entry.customer_name && entry.customer_name.includes(customerAccount.name)
             ? customerAccount.email.toLowerCase()
             : "");
-
       if (!email) return;
       const cleanName = entry.customer_name
         ? String(entry.customer_name).replace(/\s*\((حساب|زائر)\)\s*$/g, "").trim()
         : email;
-
       const map = getClientStatsMap(barber.id);
-      const rec = map[email] || {
-        email,
-        name: cleanName || email,
-        totalVisits: 0,
-        visitsSinceDiscount: 0
-      };
-
+      const rec = map[email] || { email, name: cleanName || email, totalVisits: 0, visitsSinceDiscount: 0 };
       rec.name = cleanName || rec.name;
       rec.totalVisits = (Number(rec.totalVisits) || 0) + 1;
       rec.visitsSinceDiscount = (Number(rec.visitsSinceDiscount) || 0) + 1;
-
-      const evalAfter = evaluateClientDiscount(rec.totalVisits, rec.visitsSinceDiscount, barber);
-      if (evalAfter.eligible) {
+      if (evaluateClientDiscount(rec.totalVisits, rec.visitsSinceDiscount, barber).eligible) {
         rec.visitsSinceDiscount = 0;
       }
-
       map[email] = rec;
       saveClientStatsMap(barber.id, map);
     }
@@ -1391,21 +1496,13 @@
     function renderBarberRegisteredClients() {
       const el = document.getElementById("barber-registered-clients-list");
       if (!el || !barber) return;
-
       const map = getClientStatsMap(barber.id);
       const list = Object.values(map);
-
       if (!list.length) {
         el.innerHTML = `<div class="sub-brand">لا يوجد زبائن مسجّلون بحسابات مرتبطة بهذا الصالون بعد.</div>`;
         return;
       }
-
-      const queueEmails = new Set(
-        queueList
-          .map(q => String(q.customer_email || "").trim().toLowerCase())
-          .filter(Boolean)
-      );
-
+      const queueEmails = new Set(queueList.map(q => String(q.customer_email || "").trim().toLowerCase()).filter(Boolean));
       el.innerHTML = list.map(c => {
         const disc = evaluateClientDiscount(c.totalVisits, c.visitsSinceDiscount, barber);
         const inQueue = queueEmails.has(c.email);
@@ -1422,7 +1519,6 @@
                 ${disc.eligible ? `سبب الاستحقاق: ${escapeHtml(disc.reason)}` : "في انتظار بلوغ شرط التخفيض"}
               </div>
             </div>
-
             <div class="client-counters">
               <div class="counter-pill">
                 <div class="counter-pill-val">${Number(c.totalVisits) || 0}</div>
@@ -1454,19 +1550,13 @@
 
     function touchActivityTimestamps() {
       const now = Date.now();
-      if (currentUser) {
-        localStorage.setItem("ihligli_barber_last_active", String(now));
-      }
-      if (customerAccount) {
-        localStorage.setItem("ihligli_customer_last_active", String(now));
-      } else {
-        localStorage.setItem("ihligli_guest_last_active", String(now));
-      }
+      if (currentUser) localStorage.setItem("ihligli_barber_last_active", String(now));
+      if (customerAccount) localStorage.setItem("ihligli_customer_last_active", String(now));
+      else localStorage.setItem("ihligli_guest_last_active", String(now));
     }
 
     async function enforceSessionRetentionLimits() {
       const now = Date.now();
-
       const lastBarberActive = Number(localStorage.getItem("ihligli_barber_last_active") || 0);
       if (lastBarberActive && now - lastBarberActive > BARBER_MAX_IDLE_MS) {
         localStorage.removeItem("ihligli_barber_last_active");
@@ -1474,7 +1564,6 @@
         currentUser = null;
         showSessionAlert("تم انتهاء جلسة الحلاق لعدم الدخول لمدة 7 أيام متواصلة.");
       }
-
       if (customerAccount) {
         const lastCustActive = Number(localStorage.getItem("ihligli_customer_last_active") || 0);
         if (lastCustActive && now - lastCustActive > GUEST_MAX_IDLE_MS) {
@@ -1485,10 +1574,7 @@
         }
       } else {
         const lastGuestActive = Number(localStorage.getItem("ihligli_guest_last_active") || 0);
-        if (lastGuestActive && now - lastGuestActive > GUEST_MAX_IDLE_MS) {
-          localStorage.setItem("ihligli_guest_last_active", String(now));
-          showSessionAlert("تم تجديد جلسة الزائر بعد مرور شهر من عدم الدخول.");
-        } else if (!lastGuestActive) {
+        if (!lastGuestActive || now - lastGuestActive > GUEST_MAX_IDLE_MS) {
           localStorage.setItem("ihligli_guest_last_active", String(now));
         }
       }
@@ -1517,11 +1603,11 @@
     function setScreen(screenName) {
       activeScreen = ["landing", "customer", "barber"].includes(screenName) ? screenName : "landing";
       localStorage.setItem("ihligli_active_screen", activeScreen);
-
       document.getElementById("view-landing").classList.toggle("hidden", activeScreen !== "landing");
       document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
       document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
       document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
+      applyAdVisibilityByPlan();
     }
 
     function goHome() {
@@ -1549,7 +1635,7 @@
       renderCustomerAccountUI();
       renderCustomerSalonsGrid();
       render();
-      showMsg("customer-msg", "أنت الآن في وضع المتابعة كضيف (جلسة طويلة حتى شهر).");
+      showMsg("customer-msg", "أنت الآن في وضع المتابعة كضيف.");
     }
 
     function toggleCustomerAccountPanel() {
@@ -1565,35 +1651,26 @@
       const email = emailInp.value.trim().toLowerCase();
       const pass = passInp.value;
       const name = nameInp.value.trim() || email.split("@")[0] || "زبون مسجّل";
-
       if (!email || !email.includes("@") || pass.length < 6) {
         showMsg("cust-auth-msg", "أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 6 أحرف على الأقل.");
         return;
       }
-
       const { error } = await db.auth.signUp({
-        email,
-        password: pass,
-        options: {
-          emailRedirectTo: APP_REDIRECT_URL,
-          data: { full_name: name, role: "customer" }
-        }
+        email, password: pass,
+        options: { emailRedirectTo: APP_REDIRECT_URL, data: { full_name: name, role: "customer" } }
       });
-
       if (error) {
         showMsg("cust-auth-msg", `تعذر إرسال رابط التأكيد: ${error.message}`);
         return;
       }
-
       customerAccount = { name, email, verified: false };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
       if (barber) ensureClientRecord(barber.id, email, name);
-
       passInp.value = "";
       renderCustomerAccountUI();
       renderBarberRegisteredClients();
-      showMsg("cust-auth-msg", "تم إرسال رابط تأكيد الحساب إلى بريدك الإلكتروني! افتح الإيميل لتأكيد الحساب ثم سجّل الدخول.");
+      showMsg("cust-auth-msg", "تم إرسال رابط تأكيد الحساب إلى بريدك الإلكتروني!");
     }
 
     async function loginCustomerAccount() {
@@ -1602,34 +1679,29 @@
       const passInp = document.getElementById("cust-auth-password");
       const email = emailInp.value.trim().toLowerCase();
       const pass = passInp.value;
-
       if (!email || !email.includes("@") || pass.length < 6) {
         showMsg("cust-auth-msg", "أدخل بريدك الإلكتروني وكلمة المرور.");
         return;
       }
-
       const { data, error } = await db.auth.signInWithPassword({ email, password: pass });
       if (error) {
         showMsg("cust-auth-msg", `خطأ في تسجيل الدخول: ${error.message}`);
         return;
       }
-
       document.getElementById("verified-banner")?.classList.add("hidden");
       const finalName = nameInp.value.trim() || data.user?.user_metadata?.full_name || email.split("@")[0] || "زبون مسجّل";
       customerAccount = { name: finalName, email, verified: true };
       localStorage.setItem("ihligli_customer_account", JSON.stringify(customerAccount));
       localStorage.setItem("ihligli_customer_last_active", String(Date.now()));
       if (barber) ensureClientRecord(barber.id, email, finalName);
-
       const custJoinName = document.getElementById("customer-name-input");
       if (custJoinName) custJoinName.value = finalName;
-
       passInp.value = "";
       renderCustomerAccountUI();
       renderCustomerSalonsGrid();
       renderBarberRegisteredClients();
       render();
-      showMsg("cust-auth-msg", `مرحباً بك ${finalName}! تم تسجيل دخولك بنجاح.`);
+      showMsg("cust-auth-msg", `مرحباً بك ${finalName}!`);
     }
 
     function logoutCustomerAccount() {
@@ -1658,17 +1730,13 @@
         authForm.classList.add("hidden");
         document.getElementById("cust-acc-name").innerText = customerAccount.name;
         document.getElementById("cust-acc-email").innerText = customerAccount.email;
-
         const info = getCurrentCustomerDiscountInfo();
         if (loyaltySummary) {
           loyaltySummary.innerText = info.eligible
-            ? `مبروك! مستفيد من تخفيض ${info.discountPercent}% (${info.reason}) • إجمالي مراتك: ${info.totalVisits}`
+            ? `مبروك! مستفيد من تخفيض ${info.discountPercent}% (${info.reason})`
             : `إجمالي مراتك: ${info.totalVisits} • منذ آخر تخفيض: ${info.visitsSinceDiscount}`;
         }
-
-        if (joinInput && !joinInput.value.trim()) {
-          joinInput.value = customerAccount.name;
-        }
+        if (joinInput && !joinInput.value.trim()) joinInput.value = customerAccount.name;
       } else {
         modeStatus.innerText = "المتابعة كضيف / زائر";
         badge.className = "badge badge-walkin";
@@ -1684,12 +1752,10 @@
       const cycleVisits = Number(document.getElementById("loyalty-visits-input").value || 0);
       const milePct = Number(document.getElementById("milestone-discount-input").value || 0);
       const mileVisits = Number(document.getElementById("milestone-visits-input").value || 0);
-
       if (cyclePct < 0 || cyclePct > 90 || milePct < 0 || milePct > 90) {
         showMsg("barber-msg", "نسبة التخفيض يجب أن تكون بين 0 و 90.");
         return;
       }
-
       const localMap = JSON.parse(localStorage.getItem("ihligli_barber_discount_cfg") || "{}");
       localMap[barber.id] = {
         cycleDiscountPct: cyclePct,
@@ -1698,26 +1764,14 @@
         milestoneVisitsReq: mileVisits > 0 ? mileVisits : 0
       };
       localStorage.setItem("ihligli_barber_discount_cfg", JSON.stringify(localMap));
-
       const fullPayload = {
         loyalty_discount_percent: cyclePct,
         loyalty_visits_required: cycleVisits > 0 ? cycleVisits : null,
         milestone_discount_percent: milePct,
         milestone_total_visits: mileVisits > 0 ? mileVisits : null
       };
-
-      const { error } = await db
-        .from("barbers")
-        .update(fullPayload)
-        .eq("id", barber.id);
-
-      if (error) {
-        await db
-          .from("barbers")
-          .update({ loyalty_discount_percent: cyclePct })
-          .eq("id", barber.id);
-      }
-
+      const { error } = await db.from("barbers").update(fullPayload).eq("id", barber.id);
+      if (error) await db.from("barbers").update({ loyalty_discount_percent: cyclePct }).eq("id", barber.id);
       Object.assign(barber, fullPayload);
       showMsg("barber-msg", "تم حفظ إعدادات التخفيض بنجاح!");
       renderBarberRegisteredClients();
@@ -1740,19 +1794,13 @@
       const list = getActiveAds();
       const ad = list[adIndex % list.length];
       const safeUrl = sanitizeUrl(ad.target_url);
-
       document.getElementById("ad-title").innerText = ad.title || "";
       document.getElementById("ad-desc").innerText = ad.description || "";
-
       const ctaEl = document.getElementById("ad-cta");
       ctaEl.innerText = ad.cta_label || "تواصل الآن";
       ctaEl.href = safeUrl;
-      if (safeUrl === "#top") {
-        ctaEl.removeAttribute("target");
-      } else {
-        ctaEl.setAttribute("target", "_blank");
-      }
-
+      if (safeUrl === "#top") ctaEl.removeAttribute("target");
+      else ctaEl.setAttribute("target", "_blank");
       document.getElementById("ad-counter").innerText = `${(adIndex % list.length) + 1} / ${list.length}`;
       document.getElementById("ad-next-btn").classList.toggle("hidden", list.length <= 1);
     }
@@ -1765,13 +1813,7 @@
     }
 
     async function loadAds() {
-      const { data, error } = await db
-        .from("app_ads")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true })
-        .order("id", { ascending: true });
-
+      const { data, error } = await db.from("app_ads").select("*").eq("is_active", true).order("sort_order", { ascending: true }).order("id", { ascending: true });
       if (!error && Array.isArray(data)) {
         adsList = data;
         adIndex = 0;
@@ -1788,9 +1830,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, s => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[s]));
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
     }
 
     function getStartOfTodayIso() {
@@ -1809,12 +1849,8 @@
             const canvas = document.createElement("canvas");
             canvas.width = Math.round(img.width * scale);
             canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            canvas.toBlob(blob => {
-              if (!blob) return reject(new Error("تعذر ضغط الصورة"));
-              resolve(blob);
-            }, "image/jpeg", quality);
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("تعذر ضغط الصورة")), "image/jpeg", quality);
           };
           img.onerror = reject;
           img.src = reader.result;
@@ -1827,9 +1863,7 @@
     async function uploadImageToStorage(file, folderPath) {
       const compressedBlob = await compressImageFile(file);
       const filePath = `${folderPath}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
-      const { error } = await db.storage
-        .from(STORAGE_BUCKET)
-        .upload(filePath, compressedBlob, { contentType: "image/jpeg", upsert: true });
+      const { error } = await db.storage.from(STORAGE_BUCKET).upload(filePath, compressedBlob, { contentType: "image/jpeg", upsert: true });
       if (error) throw error;
       const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
       return data.publicUrl;
@@ -1838,21 +1872,14 @@
     function applySalonBackground() {
       const bgUrl = barber?.cover_image_url ? sanitizeUrl(barber.cover_image_url) : "";
       const previewEl = document.getElementById("salon-bg-preview");
-
       if (bgUrl && bgUrl !== "#top") {
         document.body.style.backgroundImage = `url("${bgUrl}")`;
         document.body.classList.add("has-salon-bg");
-        if (previewEl) {
-          previewEl.src = bgUrl;
-          previewEl.classList.remove("hidden");
-        }
+        if (previewEl) { previewEl.src = bgUrl; previewEl.classList.remove("hidden"); }
       } else {
         document.body.style.backgroundImage = "";
         document.body.classList.remove("has-salon-bg");
-        if (previewEl) {
-          previewEl.removeAttribute("src");
-          previewEl.classList.add("hidden");
-        }
+        if (previewEl) { previewEl.removeAttribute("src"); previewEl.classList.add("hidden"); }
       }
     }
 
@@ -1860,53 +1887,29 @@
       const locTextEl = document.getElementById("customer-location-text");
       const coordsEl = document.getElementById("customer-coords-text");
       const mapLinkEl = document.getElementById("customer-map-link");
-
       if (!barber) {
         locTextEl.innerText = "اختر صالوناً لعرض موقعه.";
         coordsEl.innerText = "";
         mapLinkEl.classList.add("hidden");
         return;
       }
-
       const hasLatLng = typeof barber.location_lat === "number" && typeof barber.location_lng === "number" && !Number.isNaN(barber.location_lat) && !Number.isNaN(barber.location_lng);
       const customUrl = barber.location_url ? sanitizeUrl(barber.location_url) : "#top";
-      const mapHref = customUrl !== "#top"
-        ? customUrl
-        : (hasLatLng ? `https://www.google.com/maps/search/?api=1&query=${barber.location_lat},${barber.location_lng}` : "");
-
-      locTextEl.innerText = barber.location_label
-        ? `📍 ${barber.location_label}`
-        : (hasLatLng ? "موقع الصالون محدد على الخريطة." : "لم يحدد الحلاق موقع الصالون بعد.");
-
-      coordsEl.innerText = hasLatLng
-        ? `الإحداثيات: ${Number(barber.location_lat).toFixed(5)}, ${Number(barber.location_lng).toFixed(5)}`
-        : "";
-
-      if (mapHref) {
-        mapLinkEl.href = mapHref;
-        mapLinkEl.classList.remove("hidden");
-      } else {
-        mapLinkEl.classList.add("hidden");
-      }
+      const mapHref = customUrl !== "#top" ? customUrl : (hasLatLng ? `https://www.google.com/maps/search/?api=1&query=${barber.location_lat},${barber.location_lng}` : "");
+      locTextEl.innerText = barber.location_label ? `📍 ${barber.location_label}` : (hasLatLng ? "موقع الصالون محدد على الخريطة." : "لم يحدد الحلاق موقع الصالون بعد.");
+      coordsEl.innerText = hasLatLng ? `الإحداثيات: ${Number(barber.location_lat).toFixed(5)}, ${Number(barber.location_lng).toFixed(5)}` : "";
+      if (mapHref) { mapLinkEl.href = mapHref; mapLinkEl.classList.remove("hidden"); } else { mapLinkEl.classList.add("hidden"); }
 
       const cfg = getBarberDiscountConfig(barber);
-      const inpLabel = document.getElementById("salon-location-label");
-      const inpLat = document.getElementById("salon-location-lat");
-      const inpLng = document.getElementById("salon-location-lng");
-      const inpUrl = document.getElementById("salon-location-url");
-      const inpDiscount = document.getElementById("loyalty-discount-input");
-      const inpVisits = document.getElementById("loyalty-visits-input");
-      const inpMilePct = document.getElementById("milestone-discount-input");
-      const inpMileVisits = document.getElementById("milestone-visits-input");
-
-      if (inpLabel && document.activeElement !== inpLabel) inpLabel.value = barber.location_label || "";
-      if (inpLat && document.activeElement !== inpLat) inpLat.value = hasLatLng ? barber.location_lat : "";
-      if (inpLng && document.activeElement !== inpLng) inpLng.value = hasLatLng ? barber.location_lng : "";
-      if (inpUrl && document.activeElement !== inpUrl) inpUrl.value = barber.location_url || "";
-      if (inpDiscount && document.activeElement !== inpDiscount) inpDiscount.value = cfg.cycleDiscountPct || "";
-      if (inpVisits && document.activeElement !== inpVisits) inpVisits.value = cfg.cycleVisitsReq || "";
-      if (inpMilePct && document.activeElement !== inpMilePct) inpMilePct.value = cfg.milestoneDiscountPct || "";
-      if (inpMileVisits && document.activeElement !== inpMileVisits) inpMileVisits.value = cfg.milestoneVisitsReq || "";
+      const setIfNotFocused = (id, val) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val; };
+      setIfNotFocused("salon-location-label", barber.location_label || "");
+      setIfNotFocused("salon-location-lat", hasLatLng ? barber.location_lat : "");
+      setIfNotFocused("salon-location-lng", hasLatLng ? barber.location_lng : "");
+      setIfNotFocused("salon-location-url", barber.location_url || "");
+      setIfNotFocused("loyalty-discount-input", cfg.cycleDiscountPct || "");
+      setIfNotFocused("loyalty-visits-input", cfg.cycleVisitsReq || "");
+      setIfNotFocused("milestone-discount-input", cfg.milestoneDiscountPct || "");
+      setIfNotFocused("milestone-visits-input", cfg.milestoneVisitsReq || "");
     }
 
     function clearSalonSearch() {
@@ -1918,7 +1921,6 @@
     function renderCustomerSalonsGrid() {
       const grid = document.getElementById("customer-salons-grid");
       if (!grid) return;
-
       if (!allBarbers.length) {
         grid.innerHTML = `<div class="sub-brand">لا توجد صالونات متاحة حالياً.</div>`;
         return;
@@ -1927,14 +1929,12 @@
       const prefs = getSalonPrefsMap();
       const favSet = new Set(prefs.favorites || []);
       const likedSet = new Set(prefs.liked || []);
-
       const q = (document.getElementById("salon-search-input")?.value || "").trim().toLowerCase();
-      let filtered = allBarbers.map(b => ({ b, dist: getSalonDistanceKm(b) }));
 
+      let filtered = allBarbers.map(b => ({ b, dist: getSalonDistanceKm(b) }));
       if (nearby5kmOnly && userCoords) {
         filtered = filtered.filter(item => typeof item.dist === "number" && item.dist <= NEARBY_RADIUS_KM);
       }
-
       if (q) {
         filtered = filtered.filter(({ b }) =>
           String(b.name || "").toLowerCase().includes(q) ||
@@ -1943,28 +1943,31 @@
         );
       }
 
+      // الأولوية: 1) المفضلة، 2) المدفوعة قبل المجانية، 3) المعجب بها، 4) القرب عند تفعيل 5 كم
       filtered.sort((itemA, itemB) => {
         const a = itemA.b;
         const b = itemB.b;
-
-        if (nearby5kmOnly && typeof itemA.dist === "number" && typeof itemB.dist === "number") {
-          return itemA.dist - itemB.dist;
-        }
 
         const aFav = favSet.has(a.id) ? 1 : 0;
         const bFav = favSet.has(b.id) ? 1 : 0;
         if (bFav !== aFav) return bFav - aFav;
 
+        const rankDiff = getPlanRank(b) - getPlanRank(a);
+        if (rankDiff !== 0) return rankDiff;
+
         const aLiked = likedSet.has(a.id) ? 1 : 0;
         const bLiked = likedSet.has(b.id) ? 1 : 0;
         if (bLiked !== aLiked) return bLiked - aLiked;
 
+        if (nearby5kmOnly && typeof itemA.dist === "number" && typeof itemB.dist === "number") {
+          return itemA.dist - itemB.dist;
+        }
         return Number(a.id) - Number(b.id);
       });
 
       if (!filtered.length) {
         grid.innerHTML = nearby5kmOnly
-          ? `<div class="sub-brand">لا توجد صالونات محددة الموقع ضمن 5 كم من مكانك حالياً.</div>`
+          ? `<div class="sub-brand">لا توجد صالونات محددة الموقع ضمن 5 كم حالياً.</div>`
           : `<div class="sub-brand">لا يوجد صالون مطابق لبحثك "${escapeHtml(q)}".</div>`;
         return;
       }
@@ -1973,22 +1976,19 @@
         const isSelected = barber && barber.id === b.id;
         const isFav = favSet.has(b.id);
         const isLiked = likedSet.has(b.id);
+        const tier = getSalonPlanTier(b);
         const safeBg = b.cover_image_url ? sanitizeUrl(b.cover_image_url) : "";
         const bannerHtml = safeBg && safeBg !== "#top"
           ? `<img src="${safeBg}" class="salon-banner" alt="${escapeHtml(b.name || "صالون")}" />`
           : `<div class="salon-banner">💈</div>`;
-
         const openBadge = b.subscription_status === "active" && b.is_queue_open
           ? `<span class="badge badge-open">مفتوح</span>`
           : `<span class="badge badge-closed">مغلق</span>`;
-
         const distText = typeof dist === "number" ? ` • ${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}` : "";
-        const locSub = (b.location_label || distText)
-          ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label || "موقع الصالون")}${escapeHtml(distText)}</div>`
-          : "";
-        const priorityBadge = isFav
-          ? `<span class="badge badge-walkin">⭐ مميزة</span>`
-          : (isLiked ? `<span class="badge badge-serving">👍 معجب بها</span>` : "");
+        const locSub = (b.location_label || distText) ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label || "موقع الصالون")}${escapeHtml(distText)}</div>` : "";
+        const planBadge = tier === "premium"
+          ? `<span class="badge badge-walkin">👑 Premium</span>`
+          : (tier === "pro" ? `<span class="badge badge-serving">⭐ Pro</span>` : `<span class="badge badge-unavail">مجاني</span>`);
 
         return `
           <div class="salon-icon-card ${isSelected ? "active" : ""}" onclick="selectSalonById(${b.id})">
@@ -1998,15 +1998,14 @@
                 <div class="salon-icon-name">${escapeHtml(b.name || "صالون")}</div>
                 ${openBadge}
               </div>
-              ${priorityBadge ? `<div>${priorityBadge}</div>` : ""}
+              <div class="row" style="margin-top:0; gap:4px;">
+                ${isFav ? `<span class="badge badge-walkin">⭐ مفضلة</span>` : ""}
+                ${planBadge}
+              </div>
               ${locSub}
               <div class="salon-actions-bar">
-                <button type="button" class="mini-action-btn ${isLiked ? "liked" : ""}" onclick="toggleSalonLike(event, ${b.id})">
-                  ${isLiked ? "👍 معجب" : "👍 إعجاب"}
-                </button>
-                <button type="button" class="mini-action-btn ${isFav ? "fav" : ""}" onclick="toggleSalonFavorite(event, ${b.id})">
-                  ${isFav ? "⭐ في المميزة" : "☆ أضف للمميزة"}
-                </button>
+                <button type="button" class="mini-action-btn ${isLiked ? "liked" : ""}" onclick="toggleSalonLike(event, ${b.id})">${isLiked ? "👍 معجب" : "👍 إعجاب"}</button>
+                <button type="button" class="mini-action-btn ${isFav ? "fav" : ""}" onclick="toggleSalonFavorite(event, ${b.id})">${isFav ? "⭐ في المفضلة" : "☆ مفضلة"}</button>
               </div>
             </div>
           </div>
@@ -2031,23 +2030,18 @@
       renderAd();
       setScreen(activeScreen);
       renderCustomerAccountUI();
-
       await enforceSessionRetentionLimits();
 
       const { data: { session } } = await db.auth.getSession();
       currentUser = session?.user || null;
-      if (currentUser) {
-        localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
-      }
+      if (currentUser) localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
 
       db.auth.onAuthStateChange(async (event, session) => {
         if (event === "SIGNED_IN" && (window.location.hash.includes("access_token") || window.location.search.includes("code="))) {
           showVerifiedBanner("تم تأكيد الحساب بنجاح، يمكنك تسجيل الدخول الآن!");
         }
         currentUser = session?.user || null;
-        if (currentUser) {
-          localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
-        }
+        if (currentUser) localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
         const owned = getOwnedSalon();
         if (owned) {
           barber = owned;
@@ -2055,6 +2049,7 @@
         }
         renderCustomerSalonsGrid();
         renderAuthState();
+        applyAdVisibilityByPlan();
         await loadBarberDetails();
       });
 
@@ -2062,86 +2057,54 @@
       await loadBarberDetails();
 
       setInterval(() => {
-        if (barber && myTicketId) {
-          loadBarberDetails();
-        }
+        if (barber && myTicketId) loadBarberDetails();
       }, 12000);
     }
 
     async function loadBarbersList() {
-      const { data } = await db
-        .from("barbers")
-        .select("*")
-        .order("id", { ascending: true });
-
+      const { data } = await db.from("barbers").select("*").order("id", { ascending: true });
       allBarbers = data || [];
       if (!allBarbers.length) {
         barber = null;
         renderCustomerSalonsGrid();
         return;
       }
-
       const savedId = Number(localStorage.getItem("ihligli_selected_barber_id") || 0);
       const owned = getOwnedSalon();
-      if (owned) {
-        barber = owned;
-      } else if (barber && allBarbers.some(b => b.id === barber.id)) {
-        barber = allBarbers.find(b => b.id === barber.id);
-      } else if (savedId && allBarbers.some(b => b.id === savedId)) {
-        barber = allBarbers.find(b => b.id === savedId);
-      } else {
-        barber = allBarbers.find(b => b.slug_or_code === DEFAULT_SLUG) || allBarbers[0];
-      }
-
+      if (owned) barber = owned;
+      else if (barber && allBarbers.some(b => b.id === barber.id)) barber = allBarbers.find(b => b.id === barber.id);
+      else if (savedId && allBarbers.some(b => b.id === savedId)) barber = allBarbers.find(b => b.id === savedId);
+      else barber = allBarbers.find(b => b.slug_or_code === DEFAULT_SLUG) || allBarbers[0];
       renderCustomerSalonsGrid();
     }
 
     async function loadBarberDetails() {
       if (!barber) {
         document.getElementById("barber-name").innerText = "لا يوجد صالون متاح حالياً";
-        document.getElementById("now-serving").innerText = "—";
-        document.getElementById("waiting-count").innerText = "0";
-        document.getElementById("est-wait").innerText = "0 د";
-        document.getElementById("customer-services-list").innerHTML = "";
-        document.getElementById("customer-queue-list").innerHTML = "";
         applySalonBackground();
         renderLocationViews();
         renderBarberRegisteredClients();
         renderAuthState();
+        applyAdVisibilityByPlan();
         return;
       }
-
       applySalonBackground();
       renderLocationViews();
       const startOfToday = getStartOfTodayIso();
-
       const [{ data: srvData }, { data: qData }, { data: doneData }] = await Promise.all([
-        db.from("barber_services")
-          .select("*")
-          .eq("barber_id", barber.id)
-          .order("id", { ascending: true }),
-        db.from("queue_entries")
-          .select("*")
-          .eq("barber_id", barber.id)
-          .in("status", ["waiting", "serving"])
-          .order("created_at", { ascending: true }),
-        db.from("queue_entries")
-          .select("*")
-          .eq("barber_id", barber.id)
-          .eq("status", "done")
-          .gte("created_at", startOfToday)
-          .order("created_at", { ascending: false })
+        db.from("barber_services").select("*").eq("barber_id", barber.id).order("id", { ascending: true }),
+        db.from("queue_entries").select("*").eq("barber_id", barber.id).in("status", ["waiting", "serving"]).order("created_at", { ascending: true }),
+        db.from("queue_entries").select("*").eq("barber_id", barber.id).eq("status", "done").gte("created_at", startOfToday).order("created_at", { ascending: false })
       ]);
-
       services = srvData || [];
       queueList = qData || [];
       todayDoneList = doneData || [];
-
       selectedServiceIds = selectedServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
       walkinServiceIds = walkinServiceIds.filter(id => services.some(s => s.id === id && isServiceAvailable(s)));
       renderCustomerAccountUI();
       renderBarberRegisteredClients();
       renderAuthState();
+      applyAdVisibilityByPlan();
       render();
     }
 
@@ -2152,33 +2115,15 @@
         showMsg("barber-msg", "يمكنك حذف الصالون الخاص بحسابك فقط.");
         return;
       }
-
-      const firstConfirm = confirm(`هل أنت متأكد أنك تريد حذف صالون "${barber.name || ""}" نهائياً من التطبيق؟`);
-      if (!firstConfirm) return;
-
-      const secondConfirm = confirm("تأكيد نهائي: سيتم حذف الصالون وجميع خدماته وطابوره نهائياً ولا يمكن استرجاعه. هل تواصل؟");
-      if (!secondConfirm) return;
-
+      if (!confirm(`هل أنت متأكد أنك تريد حذف صالون "${barber.name || ""}" نهائياً؟`)) return;
+      if (!confirm("تأكيد نهائي: سيتم حذف الصالون وجميع بياناته ولا يمكن استرجاعه.")) return;
       const targetId = barber.id;
       await db.from("queue_entries").delete().eq("barber_id", targetId);
       await db.from("barber_services").delete().eq("barber_id", targetId);
-
-      const { error } = await db
-        .from("barbers")
-        .delete()
-        .eq("id", targetId)
-        .eq("owner_id", currentUser.id);
-
-      if (error) {
-        showMsg("barber-msg", `تعذر حذف الصالون: ${error.message}`);
-        return;
-      }
-
+      const { error } = await db.from("barbers").delete().eq("id", targetId).eq("owner_id", currentUser.id);
+      if (error) { showMsg("barber-msg", `تعذر حذف الصالون: ${error.message}`); return; }
       localStorage.removeItem("ihligli_selected_barber_id");
-      barber = null;
-      services = [];
-      queueList = [];
-      todayDoneList = [];
+      barber = null; services = []; queueList = []; todayDoneList = [];
       resetServiceForm();
       await loadBarbersList();
       await loadBarberDetails();
@@ -2192,7 +2137,6 @@
       const totalMinutes = todayDoneList.reduce((acc, item) => acc + (Number(item.total_minutes) || fallbackMin), 0);
       const walkinCount = todayDoneList.filter(item => item.is_walk_in).length;
       const onlineCount = doneCount - walkinCount;
-
       const serviceCounts = {};
       todayDoneList.forEach(item => {
         if (!item.selected_services) return;
@@ -2200,33 +2144,21 @@
           serviceCounts[srv] = (serviceCounts[srv] || 0) + 1;
         });
       });
-
-      let topService = "—";
-      let maxCount = 0;
+      let topService = "—", maxCount = 0;
       Object.entries(serviceCounts).forEach(([name, count]) => {
-        if (count > maxCount) {
-          maxCount = count;
-          topService = `${name} (${count})`;
-        }
+        if (count > maxCount) { maxCount = count; topService = `${name} (${count})`; }
       });
-
       document.getElementById("rep-done-count").innerText = doneCount;
       document.getElementById("rep-revenue").innerText = `${totalRevenue} د.ج`;
       document.getElementById("rep-minutes").innerText = `${totalMinutes} د`;
       document.getElementById("rep-top-service").innerText = topService;
       document.getElementById("rep-walkin-ratio").innerText = `${walkinCount} / ${onlineCount}`;
-
       document.getElementById("rep-summary-text").innerText = doneCount
         ? `تقرير اليوم: تم إتمام ${doneCount} حلاقة بإجمالي ${totalRevenue} د.ج خلال ${totalMinutes} دقيقة.`
-        : `لا توجد طلبات منجزة لليوم بعد؛ ابدأ بالنداء على الزبائن لظهور تقارير اليوم.`;
-
-      const recentEl = document.getElementById("rep-recent-list");
-      recentEl.innerHTML = todayDoneList.slice(0, 5).map(item => `
+        : `لا توجد طلبات منجزة لليوم بعد.`;
+      document.getElementById("rep-recent-list").innerHTML = todayDoneList.slice(0, 5).map(item => `
         <div class="report-item">
-          <div>
-            <strong>${escapeHtml(item.customer_name)}</strong>
-            <div class="sub-brand">${item.selected_services ? escapeHtml(item.selected_services) : "خدمة عامة"}</div>
-          </div>
+          <div><strong>${escapeHtml(item.customer_name)}</strong><div class="sub-brand">${item.selected_services ? escapeHtml(item.selected_services) : "خدمة عامة"}</div></div>
           <span class="sub-brand">${Number(item.total_price) || 0} د.ج • ${Number(item.total_minutes) || fallbackMin} د</span>
         </div>
       `).join("");
@@ -2235,36 +2167,25 @@
     function renderAuthState() {
       const authBox = document.getElementById("barber-auth-box");
       const dashBox = document.getElementById("barber-dashboard-box");
-
       if (currentUser && getOwnedSalon()) {
         authBox.classList.add("hidden");
         dashBox.classList.remove("hidden");
         const owned = getOwnedSalon();
-        document.getElementById("logged-barber-email").innerText =
-          `${currentUser.email || ""} • الصالون: ${owned.name || owned.id}`;
+        document.getElementById("logged-barber-email").innerText = `${currentUser.email || ""} • الصالون: ${owned.name || owned.id}`;
       } else {
         authBox.classList.remove("hidden");
         dashBox.classList.add("hidden");
       }
+      applyAdVisibilityByPlan();
     }
 
     async function createSalonForUser(userId, email, customSalonName) {
       const salonName = (customSalonName || "").trim() || `صالون ${email.split("@")[0]}`;
       const slug = `salon-${Date.now().toString().slice(-6)}`;
-      const { data: createdBarber, error: bErr } = await db
-        .from("barbers")
-        .insert([{
-          name: salonName,
-          slug_or_code: slug,
-          owner_id: userId,
-          email,
-          avg_service_minutes: 15,
-          is_queue_open: true,
-          subscription_status: "active"
-        }])
-        .select()
-        .single();
-
+      const { data: createdBarber, error: bErr } = await db.from("barbers").insert([{
+        name: salonName, slug_or_code: slug, owner_id: userId, email,
+        avg_service_minutes: 15, is_queue_open: true, subscription_status: "active"
+      }]).select().single();
       if (bErr || !createdBarber) return null;
       return createdBarber;
     }
@@ -2273,33 +2194,12 @@
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
       const salonName = document.getElementById("auth-salon-name").value.trim();
-
-      if (!email || !password) {
-        showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
-        return;
-      }
-      if (!salonName) {
-        showMsg("auth-msg", "يرجى إدخال اسم صالون الحلاقة الخاص بك.");
-        return;
-      }
-
-      const { data, error } = await db.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: APP_REDIRECT_URL
-        }
-      });
-
-      if (error) {
-        showMsg("auth-msg", `تعذر التسجيل: ${error.message}`);
-        return;
-      }
-
-      const userId = data.user?.id;
-      if (userId && data.session) {
+      if (!email || !password || !salonName) { showMsg("auth-msg", "يرجى إدخال البريد، كلمة المرور، واسم الصالون."); return; }
+      const { data, error } = await db.auth.signUp({ email, password, options: { emailRedirectTo: APP_REDIRECT_URL } });
+      if (error) { showMsg("auth-msg", `تعذر التسجيل: ${error.message}`); return; }
+      if (data.user?.id && data.session) {
         localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
-        const createdBarber = await createSalonForUser(userId, email, salonName);
+        const createdBarber = await createSalonForUser(data.user.id, email, salonName);
         if (createdBarber) {
           barber = createdBarber;
           localStorage.setItem("ihligli_selected_barber_id", String(createdBarber.id));
@@ -2309,47 +2209,30 @@
           return;
         }
       }
-
-      showMsg("auth-msg", "تم إرسال رابط التفعيل إلى بريدك الإلكتروني (أو قم بتسجيل الدخول بعد التفعيل).");
+      showMsg("auth-msg", "تم إرسال رابط التفعيل إلى بريدك الإلكتروني.");
     }
 
     async function loginBarber() {
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
       const salonNameInput = document.getElementById("auth-salon-name")?.value || "";
-
-      if (!email || !password) {
-        showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور.");
-        return;
-      }
-
+      if (!email || !password) { showMsg("auth-msg", "يرجى إدخال البريد الإلكتروني وكلمة المرور."); return; }
       const { data, error } = await db.auth.signInWithPassword({ email, password });
-      if (error) {
-        showMsg("auth-msg", `خطأ في تسجيل الدخول: ${error.message}`);
-        return;
-      }
-
+      if (error) { showMsg("auth-msg", `خطأ في تسجيل الدخول: ${error.message}`); return; }
       document.getElementById("verified-banner")?.classList.add("hidden");
       localStorage.setItem("ihligli_barber_last_active", String(Date.now()));
-      const userId = data.user?.id;
       await loadBarbersList();
-      let owned = allBarbers.find(b => b.owner_id === userId);
-
-      if (!owned && userId) {
-        owned = await createSalonForUser(userId, email, salonNameInput);
-        if (owned) {
-          await loadBarbersList();
-        }
+      let owned = allBarbers.find(b => b.owner_id === data.user?.id);
+      if (!owned && data.user?.id) {
+        owned = await createSalonForUser(data.user.id, email, salonNameInput);
+        if (owned) await loadBarbersList();
       }
-
       if (owned) {
         barber = owned;
         localStorage.setItem("ihligli_selected_barber_id", String(owned.id));
         renderCustomerSalonsGrid();
         await loadBarberDetails();
         showMsg("barber-msg", `مرحباً بك في صالون ${owned.name || ""}!`);
-      } else {
-        showMsg("auth-msg", "تعذر ربط الحساب بالصالون حالياً، أعد المحاولة.");
       }
     }
 
@@ -2363,20 +2246,14 @@
     }
 
     function detectCurrentLocation() {
-      if (!navigator.geolocation) {
-        showMsg("barber-msg", "المتصفح أو الجهاز لا يدعم تحديد الموقع GPS.");
-        return;
-      }
-      showMsg("barber-msg", "جاري تحديد موقع المحل...");
+      if (!navigator.geolocation) { showMsg("barber-msg", "المتصفح لا يدعم GPS."); return; }
       navigator.geolocation.getCurrentPosition(
         pos => {
           document.getElementById("salon-location-lat").value = pos.coords.latitude.toFixed(6);
           document.getElementById("salon-location-lng").value = pos.coords.longitude.toFixed(6);
-          showMsg("barber-msg", "تم التقاط الإحداثيات؛ اضغط حفظ الموقع لتثبيتها.");
+          showMsg("barber-msg", "تم التقاط الإحداثيات؛ اضغط حفظ الموقع.");
         },
-        err => {
-          showMsg("barber-msg", `تعذر تحديد الموقع: ${err.message}`);
-        },
+        err => showMsg("barber-msg", `تعذر تحديد الموقع: ${err.message}`),
         { enableHighAccuracy: true, timeout: 12000 }
       );
     }
@@ -2387,34 +2264,11 @@
       const latRaw = document.getElementById("salon-location-lat").value.trim();
       const lngRaw = document.getElementById("salon-location-lng").value.trim();
       const urlRaw = document.getElementById("salon-location-url").value.trim() || null;
-
       const lat = latRaw !== "" ? Number(latRaw) : null;
       const lng = lngRaw !== "" ? Number(lngRaw) : null;
-
-      if ((lat !== null && Number.isNaN(lat)) || (lng !== null && Number.isNaN(lng))) {
-        showMsg("barber-msg", "تأكد من صحة إحداثيات خط العرض والطول.");
-        return;
-      }
-
-      const { error } = await db
-        .from("barbers")
-        .update({
-          location_label: label,
-          location_lat: lat,
-          location_lng: lng,
-          location_url: urlRaw
-        })
-        .eq("id", barber.id);
-
-      if (error) {
-        showMsg("barber-msg", "تعذر حفظ موقع الصالون.");
-        return;
-      }
-
-      barber.location_label = label;
-      barber.location_lat = lat;
-      barber.location_lng = lng;
-      barber.location_url = urlRaw;
+      const { error } = await db.from("barbers").update({ location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw }).eq("id", barber.id);
+      if (error) { showMsg("barber-msg", "تعذر حفظ موقع الصالون."); return; }
+      Object.assign(barber, { location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw });
       renderCustomerSalonsGrid();
       renderLocationViews();
       showMsg("barber-msg", "تم حفظ موقع الصالون بنجاح!");
@@ -2424,60 +2278,34 @@
       const srv = services.find(s => s.id === id);
       if (!srv || !isServiceAvailable(srv)) return;
       const idx = list.indexOf(id);
-      if (idx === -1) list.push(id);
-      else list.splice(idx, 1);
+      if (idx === -1) list.push(id); else list.splice(idx, 1);
     }
-
-    function toggleServiceSelection(serviceId) {
-      toggleIdInList(selectedServiceIds, serviceId);
-      renderCustomerServices();
-    }
-
-    function toggleWalkinServiceSelection(serviceId) {
-      toggleIdInList(walkinServiceIds, serviceId);
-      renderWalkinServices();
-    }
+    function toggleServiceSelection(id) { toggleIdInList(selectedServiceIds, id); renderCustomerServices(); }
+    function toggleWalkinServiceSelection(id) { toggleIdInList(walkinServiceIds, id); renderWalkinServices(); }
 
     function summarizeIds(idsList, applyLoyalty = false) {
       const chosen = services.filter(s => idsList.includes(s.id) && isServiceAvailable(s));
       const totalMinutes = chosen.reduce((acc, s) => acc + (Number(s.duration_minutes) || 0), 0);
       const rawPrice = chosen.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
-      const totalPrice = applyLoyalty ? applyDiscount(rawPrice) : rawPrice;
-      return {
-        chosen,
-        titles: chosen.map(s => s.title).join(" + "),
-        totalMinutes,
-        rawPrice,
-        totalPrice
-      };
+      return { chosen, titles: chosen.map(s => s.title).join(" + "), totalMinutes, rawPrice, totalPrice: applyLoyalty ? applyDiscount(rawPrice) : rawPrice };
     }
 
     function buildServicePickerHtml(idsList, handlerName, showLoyaltyPrice = false) {
-      if (!services.length) {
-        return `<div class="sub-brand">لم يضف الحلاق خدمات بعد (سيتم اعتماد مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
-      }
+      if (!services.length) return `<div class="sub-brand">لم يضف الحلاق خدمات بعد (مدة افتراضية ${barber?.avg_service_minutes || 15} د).</div>`;
       const pct = showLoyaltyPrice ? getLoyaltyDiscountPercent() : 0;
       return services.map(s => {
         const available = isServiceAvailable(s);
         const isSel = available && idsList.includes(s.id);
         const safeImg = s.image_url ? sanitizeUrl(s.image_url) : "";
-        const thumbHtml = safeImg && safeImg !== "#top"
-          ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />`
-          : "";
-
+        const thumbHtml = safeImg && safeImg !== "#top" ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />` : "";
         const basePrice = Number(s.price) || 0;
-        const finalPrice = pct > 0 ? applyDiscount(basePrice) : basePrice;
-        const priceBadgeText = pct > 0 ? `${finalPrice} د.ج (بدل ${basePrice})` : `${basePrice} د.ج`;
-
+        const priceBadgeText = pct > 0 ? `${applyDiscount(basePrice)} د.ج (بدل ${basePrice})` : `${basePrice} د.ج`;
         return `
           <div class="service-option ${isSel ? "selected" : ""} ${!available ? "unavailable" : ""}" ${available ? `onclick="${handlerName}(${s.id})"` : ""}>
             <div class="service-left">
               <input type="checkbox" ${isSel ? "checked" : ""} ${!available ? "disabled" : ""} onclick="event.stopPropagation(); ${handlerName}(${s.id})" />
               ${thumbHtml}
-              <div>
-                <div><strong>${escapeHtml(s.title)}</strong></div>
-                <div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة ${!available ? "• <span class='badge badge-unavail'>غير متوفرة مؤقتاً</span>" : ""}</div>
-              </div>
+              <div><strong>${escapeHtml(s.title)}</strong><div class="sub-brand">المدة: ${Number(s.duration_minutes) || 15} دقيقة ${!available ? "• <span class='badge badge-unavail'>غير متوفرة مؤقتاً</span>" : ""}</div></div>
             </div>
             <span class="badge badge-serving">${priceBadgeText}</span>
           </div>
@@ -2486,15 +2314,10 @@
     }
 
     function renderCustomerServices() {
-      document.getElementById("customer-services-list").innerHTML =
-        buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection", true);
-
+      document.getElementById("customer-services-list").innerHTML = buildServicePickerHtml(selectedServiceIds, "toggleServiceSelection", true);
       const summary = summarizeIds(selectedServiceIds, true);
       const discInfo = getCurrentCustomerDiscountInfo();
-      const discountNote = discInfo.eligible
-        ? ` • تخفيض مستحق ${discInfo.discountPercent}% (${discInfo.reason})`
-        : "";
-
+      const discountNote = discInfo.eligible ? ` • تخفيض مستحق ${discInfo.discountPercent}%` : "";
       document.getElementById("selection-summary").innerText = summary.chosen.length
         ? `الخدمات المختارة: ${summary.titles} • المدة: ${summary.totalMinutes} د • السعر: ${summary.totalPrice} د.ج${discountNote}`
         : `الخدمات المختارة: لم يتم اختيار خدمة بعد • المدة: 0 د • السعر: 0 د.ج${discountNote}`;
@@ -2504,7 +2327,6 @@
       const el = document.getElementById("walkin-services-list");
       const sumEl = document.getElementById("walkin-summary");
       if (!el || !sumEl) return;
-
       el.innerHTML = buildServicePickerHtml(walkinServiceIds, "toggleWalkinServiceSelection", false);
       const summary = summarizeIds(walkinServiceIds, false);
       sumEl.innerText = summary.chosen.length
@@ -2537,37 +2359,27 @@
 
     function render() {
       if (!barber) return;
-
       const subActive = barber.subscription_status === "active";
       const canOperate = subActive && Boolean(barber.is_queue_open);
-
       document.getElementById("barber-name").innerText = barber.name || "صالون الحلاقة";
       document.getElementById("sub-alert").classList.toggle("hidden", subActive);
 
       const badge = document.getElementById("queue-status-badge");
-      if (!subActive) {
-        badge.className = "badge badge-closed";
-        badge.innerText = "الاشتراك منتهٍ";
-      } else if (barber.is_queue_open) {
-        badge.className = "badge badge-open";
-        badge.innerText = "الطابور مفتوح";
-      } else {
-        badge.className = "badge badge-closed";
-        badge.innerText = "الطابور مغلق";
-      }
+      if (!subActive) { badge.className = "badge badge-closed"; badge.innerText = "الاشتراك منتهٍ"; }
+      else if (barber.is_queue_open) { badge.className = "badge badge-open"; badge.innerText = "الطابور مفتوح"; }
+      else { badge.className = "badge badge-closed"; badge.innerText = "الطابور مغلق"; }
 
       const serving = queueList.find(q => q.status === "serving");
       const waiting = queueList.filter(q => q.status === "waiting");
       const fallbackMin = barber.avg_service_minutes || 15;
-      const totalWaitingMinutes = waiting.reduce((sum, q) => sum + (Number(q.total_minutes) || fallbackMin), 0);
-
       document.getElementById("now-serving").innerText = serving ? serving.customer_name : "لا أحد";
       document.getElementById("waiting-count").innerText = waiting.length;
-      document.getElementById("est-wait").innerText = `${totalWaitingMinutes} د`;
+      document.getElementById("est-wait").innerText = `${waiting.reduce((sum, q) => sum + (Number(q.total_minutes) || fallbackMin), 0)} د`;
 
       renderCustomerServices();
       renderWalkinServices();
       renderReports();
+      applyAdVisibilityByPlan();
 
       if (myTicketId) {
         const idx = waiting.findIndex(q => q.id === myTicketId);
@@ -2578,22 +2390,16 @@
           document.getElementById("my-ticket-box").classList.remove("hidden");
           document.getElementById("my-pos").innerText = idx + 1;
           document.getElementById("my-name").innerText = item.customer_name;
-          document.getElementById("my-services-info").innerText =
-            `${item.selected_services ? "الخدمات: " + item.selected_services + " • " : ""}الانتظار التقريبي: ${myWaitBefore} د • السعر: ${Number(item.total_price) || 0} د.ج`;
+          document.getElementById("my-services-info").innerText = `${item.selected_services ? "الخدمات: " + item.selected_services + " • " : ""}الانتظار: ${myWaitBefore} د • ${Number(item.total_price) || 0} د.ج`;
           document.getElementById("join-form").classList.add("hidden");
-
-          if (idx <= 1) {
-            sendPhoneAndPopupTurnAlert(idx + 1, false);
-          } else {
-            clearTurnAlertUI();
-          }
+          if (idx <= 1) sendPhoneAndPopupTurnAlert(idx + 1, false);
+          else clearTurnAlertUI();
         } else if (isServingMe) {
           document.getElementById("my-ticket-box").classList.remove("hidden");
           document.getElementById("my-pos").innerText = "دورك الآن ✂️";
           document.getElementById("my-name").innerText = serving.customer_name;
           document.getElementById("my-services-info").innerText = serving.selected_services ? `الخدمات: ${serving.selected_services}` : "";
           document.getElementById("join-form").classList.add("hidden");
-
           sendPhoneAndPopupTurnAlert(0, true);
         } else {
           myTicketId = null;
@@ -2608,97 +2414,48 @@
         document.getElementById("join-form").classList.toggle("hidden", !canOperate);
       }
 
-      const custList = document.getElementById("customer-queue-list");
       let cumulativeMin = 0;
-      custList.innerHTML = waiting.length
+      document.getElementById("customer-queue-list").innerHTML = waiting.length
         ? waiting.map((item, i) => {
             const mins = Number(item.total_minutes) || fallbackMin;
             const info = item.selected_services ? `${escapeHtml(item.selected_services)} • ${Number(item.total_price) || 0} د.ج` : `${mins} د`;
-            const html = `
-              <div class="queue-item">
-                <div>
-                  <div><strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}</div>
-                  <div class="sub-brand">${info}</div>
-                </div>
-                <span class="sub-brand">≈ ${cumulativeMin} د</span>
-              </div>
-            `;
+            const html = `<div class="queue-item"><div><strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}<div class="sub-brand">${info}</div></div><span class="sub-brand">≈ ${cumulativeMin} د</span></div>`;
             cumulativeMin += mins;
             return html;
           }).join("")
         : `<div class="sub-brand">لا يوجد زبائن في الانتظار حالياً.</div>`;
 
-      document.getElementById("barber-serving-name").innerText = serving
-        ? `${serving.customer_name} ${serving.is_walk_in ? "(محل)" : ""}`
-        : "لا يوجد أحد حالياً";
-      document.getElementById("barber-serving-details").innerText = serving
-        ? `${serving.selected_services ? "الخدمات: " + serving.selected_services + " • " : ""}المدة: ${Number(serving.total_minutes) || fallbackMin} د • السعر: ${Number(serving.total_price) || 0} د.ج`
-        : "";
-
+      document.getElementById("barber-serving-name").innerText = serving ? `${serving.customer_name} ${serving.is_walk_in ? "(محل)" : ""}` : "لا يوجد أحد حالياً";
+      document.getElementById("barber-serving-details").innerText = serving ? `${serving.selected_services ? "الخدمات: " + serving.selected_services + " • " : ""}المدة: ${Number(serving.total_minutes) || fallbackMin} د • ${Number(serving.total_price) || 0} د.ج` : "";
       document.getElementById("barber-waiting-total").innerText = waiting.length;
       document.getElementById("toggle-queue-btn").innerText = barber.is_queue_open ? "🔒 إغلاق الطابور" : "🔓 فتح الطابور";
       document.getElementById("toggle-sub-btn").innerText = subActive ? "اشتراك: نشط" : "اشتراك: منتهٍ";
 
-      const srvListEl = document.getElementById("barber-services-list");
-      srvListEl.innerHTML = services.length
+      document.getElementById("barber-services-list").innerHTML = services.length
         ? services.map(s => {
             const available = isServiceAvailable(s);
             const safeImg = s.image_url ? sanitizeUrl(s.image_url) : "";
-            const thumbHtml = safeImg && safeImg !== "#top"
-              ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />`
-              : "";
-
+            const thumbHtml = safeImg && safeImg !== "#top" ? `<img src="${safeImg}" class="srv-thumb" alt="${escapeHtml(s.title)}" />` : "";
             return `
               <div class="service-item">
-                <div class="service-left">
-                  ${thumbHtml}
-                  <div>
-                    <strong>${escapeHtml(s.title)}</strong>
-                    ${!available ? `<span class="badge badge-unavail">غير متوفرة مؤقتاً</span>` : `<span class="badge badge-open">متوفرة</span>`}
-                    <div class="sub-brand">${Number(s.duration_minutes) || 15} دقيقة • ${Number(s.price) || 0} د.ج</div>
-                  </div>
-                </div>
-                <div class="row" style="margin-top: 0;">
+                <div class="service-left">${thumbHtml}<div><strong>${escapeHtml(s.title)}</strong> ${!available ? `<span class="badge badge-unavail">غير متوفرة</span>` : `<span class="badge badge-open">متوفرة</span>`}<div class="sub-brand">${Number(s.duration_minutes) || 15} دقيقة • ${Number(s.price) || 0} د.ج</div></div></div>
+                <div class="row" style="margin-top:0;">
                   <button class="btn-secondary" onclick="startEditService(${s.id})">تعديل</button>
-                  <button class="btn-warning" onclick="toggleServiceAvailability(${s.id})">${available ? "إيقاف مؤقت" : "تفعيل"}</button>
+                  <button class="btn-warning" onclick="toggleServiceAvailability(${s.id})">${available ? "إيقاف" : "تفعيل"}</button>
                   <button class="btn-danger" onclick="deleteService(${s.id})">حذف</button>
                 </div>
               </div>
             `;
           }).join("")
-        : `<div class="sub-brand">أضف خدماتك الأولى مع المدة والثمن ليختار منها الزبائن.</div>`;
+        : `<div class="sub-brand">أضف خدماتك الأولى.</div>`;
 
-      const barbList = document.getElementById("barber-queue-list");
-      barbList.innerHTML = waiting.length
-        ? waiting.map((item, i) => {
-            const cEmail = String(item.customer_email || "").trim().toLowerCase();
-            const cRec = cEmail ? getClientStatsMap(barber.id)[cEmail] : null;
-            const discBadge = cRec
-              ? (() => {
-                  const ev = evaluateClientDiscount(cRec.totalVisits, cRec.visitsSinceDiscount, barber);
-                  return ev.eligible
-                    ? `<span class="badge badge-open">مستفيد من تخفيض ${ev.discountPercent}%</span>`
-                    : `<span class="badge badge-serving">إجمالي: ${cRec.totalVisits} | منذ آخر خصم: ${cRec.visitsSinceDiscount}</span>`;
-                })()
-              : "";
-
-            return `
-              <div class="queue-item">
-                <div>
-                  <div>
-                    <strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)}
-                    ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}
-                    ${discBadge}
-                  </div>
-                  <div class="sub-brand">
-                    ${item.selected_services ? escapeHtml(item.selected_services) + " • " : ""}
-                    ${Number(item.total_minutes) || fallbackMin} د • ${Number(item.total_price) || 0} د.ج
-                  </div>
-                </div>
-                <button class="btn-danger" onclick="removeEntry(${item.id})">حذف</button>
-              </div>
-            `;
-          }).join("")
+      document.getElementById("barber-queue-list").innerHTML = waiting.length
+        ? waiting.map((item, i) => `
+            <div class="queue-item">
+              <div><strong>#${i + 1}</strong> — ${escapeHtml(item.customer_name)} ${item.is_walk_in ? `<span class="badge badge-walkin">حضور مباشر</span>` : ""}<div class="sub-brand">${item.selected_services ? escapeHtml(item.selected_services) + " • " : ""}${Number(item.total_minutes) || fallbackMin} د • ${Number(item.total_price) || 0} د.ج</div></div>
+              <button class="btn-danger" onclick="removeEntry(${item.id})">حذف</button>
+            </div>
+          `).join("")
         : `<div class="sub-brand">الطابور فارغ حالياً.</div>`;
     }
 
@@ -2707,82 +2464,25 @@
       const title = document.getElementById("service-title-input").value.trim();
       const duration = Number(document.getElementById("service-duration-input").value || 15);
       const price = Number(document.getElementById("service-price-input").value || 0);
-      const fileInput = document.getElementById("service-image-file");
-      const file = fileInput.files?.[0];
-
-      if (!title) {
-        showMsg("barber-msg", "يرجى كتابة اسم الخدمة.");
-        return;
-      }
-
-      let imageUrl = null;
-      if (editingServiceId) {
-        const existing = services.find(s => s.id === editingServiceId);
-        imageUrl = existing?.image_url || null;
-      }
-
+      const file = document.getElementById("service-image-file").files?.[0];
+      if (!title) { showMsg("barber-msg", "يرجى كتابة اسم الخدمة."); return; }
+      let imageUrl = editingServiceId ? (services.find(s => s.id === editingServiceId)?.image_url || null) : null;
       if (file) {
-        try {
-          showMsg("barber-msg", "جاري رفع صورة الخدمة...");
-          imageUrl = await uploadImageToStorage(file, `services/salon-${barber.id}`);
-        } catch (err) {
-          showMsg("barber-msg", `تعذر رفع صورة الخدمة: ${err.message || err}`);
-          return;
-        }
+        try { imageUrl = await uploadImageToStorage(file, `services/salon-${barber.id}`); }
+        catch (err) { showMsg("barber-msg", `تعذر رفع الصورة: ${err.message || err}`); return; }
       }
-
-      const payload = {
-        barber_id: barber.id,
-        title,
-        duration_minutes: duration > 0 ? duration : 15,
-        price: price >= 0 ? price : 0,
-        image_url: imageUrl
-      };
-
-      if (editingServiceId) {
-        const { error } = await db
-          .from("barber_services")
-          .update(payload)
-          .eq("id", editingServiceId)
-          .eq("barber_id", barber.id);
-        if (error) {
-          showMsg("barber-msg", "تعذر تعديل الخدمة، تأكد من الصلاحيات.");
-          return;
-        }
-        showMsg("barber-msg", "تم تعديل الخدمة بنجاح.");
-      } else {
-        payload.is_available = true;
-        const { error } = await db.from("barber_services").insert([payload]);
-        if (error) {
-          showMsg("barber-msg", "تعذر إضافة الخدمة، تأكد من تسجيل الدخول.");
-          return;
-        }
-        showMsg("barber-msg", "تمت إضافة الخدمة بنجاح.");
-      }
-
+      const payload = { barber_id: barber.id, title, duration_minutes: duration > 0 ? duration : 15, price: price >= 0 ? price : 0, image_url: imageUrl };
+      if (editingServiceId) await db.from("barber_services").update(payload).eq("id", editingServiceId).eq("barber_id", barber.id);
+      else { payload.is_available = true; await db.from("barber_services").insert([payload]); }
       resetServiceForm();
       await loadBarberDetails();
     }
 
     async function toggleServiceAvailability(id) {
-      if (!barber) return;
       const srv = services.find(s => s.id === id);
-      if (!srv) return;
-      const nextAvail = !isServiceAvailable(srv);
-      const { error } = await db
-        .from("barber_services")
-        .update({ is_available: nextAvail })
-        .eq("id", id)
-        .eq("barber_id", barber.id);
-
-      if (!error) {
-        if (!nextAvail) {
-          selectedServiceIds = selectedServiceIds.filter(x => x !== id);
-          walkinServiceIds = walkinServiceIds.filter(x => x !== id);
-        }
-        showMsg("barber-msg", nextAvail ? "تم تفعيل الخدمة للزبائن." : "تم إظهار الخدمة كغير متوفرة مؤقتاً.");
-        await loadBarberDetails();
-      }
+      if (!srv || !barber) return;
+      await db.from("barber_services").update({ is_available: !isServiceAvailable(srv) }).eq("id", id).eq("barber_id", barber.id);
+      await loadBarberDetails();
     }
 
     async function deleteService(id) {
@@ -2793,33 +2493,16 @@
     }
 
     async function uploadSalonBackground() {
-      if (!barber) return;
       const file = document.getElementById("salon-bg-file").files?.[0];
-      if (!file) {
-        showMsg("barber-msg", "اختر صورة أولاً لوضعها كخلفية للصالون.");
-        return;
-      }
-
+      if (!file || !barber) return;
       try {
-        showMsg("barber-msg", "جاري رفع صورة خلفية الصالون...");
         const url = await uploadImageToStorage(file, `backgrounds/salon-${barber.id}`);
-        const { error } = await db
-          .from("barbers")
-          .update({ cover_image_url: url })
-          .eq("id", barber.id);
-
-        if (error) {
-          showMsg("barber-msg", "تعذر حفظ خلفية الصالون.");
-          return;
-        }
+        await db.from("barbers").update({ cover_image_url: url }).eq("id", barber.id);
         barber.cover_image_url = url;
         document.getElementById("salon-bg-file").value = "";
         renderCustomerSalonsGrid();
         applySalonBackground();
-        showMsg("barber-msg", "تم تحديث خلفية الصالون بنجاح!");
-      } catch (err) {
-        showMsg("barber-msg", `خطأ أثناء رفع الخلفية: ${err.message || err}`);
-      }
+      } catch (err) { showMsg("barber-msg", err.message || err); }
     }
 
     async function clearSalonBackground() {
@@ -2828,71 +2511,33 @@
       barber.cover_image_url = null;
       renderCustomerSalonsGrid();
       applySalonBackground();
-      showMsg("barber-msg", "تمت إزالة خلفية الصالون.");
     }
 
     async function joinQueue() {
-      if (!barber || barber.subscription_status !== "active" || !barber.is_queue_open) {
-        showMsg("customer-msg", "الطابور غير متاح حالياً.");
-        return;
-      }
+      if (!barber || barber.subscription_status !== "active" || !barber.is_queue_open) { showMsg("customer-msg", "الطابور غير متاح."); return; }
       const input = document.getElementById("customer-name-input");
       const name = input.value.trim() || (customerAccount ? customerAccount.name : "");
-      if (!name) {
-        showMsg("customer-msg", "يرجى كتابة اسمك أولاً.");
-        return;
-      }
-
-      if ("Notification" in window && Notification.permission === "default") {
-        try {
-          Notification.requestPermission().then(() => updateNotifButtonLabel());
-        } catch (_e) {}
-      }
-
+      if (!name) { showMsg("customer-msg", "اكتب اسمك أولاً."); return; }
       const summary = summarizeIds(selectedServiceIds, true);
       const fallbackMin = barber.avg_service_minutes || 15;
       const taggedName = customerAccount ? `${name} (حساب)` : `${name} (زائر)`;
-
-      if (customerAccount) {
-        ensureClientRecord(barber.id, customerAccount.email, name);
-      }
-
+      if (customerAccount) ensureClientRecord(barber.id, customerAccount.email, name);
       const insertPayload = {
-        barber_id: barber.id,
-        customer_name: taggedName,
-        is_walk_in: false,
-        status: "waiting",
-        selected_services: summary.titles || null,
-        total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
-        total_price: summary.totalPrice
+        barber_id: barber.id, customer_name: taggedName, is_walk_in: false, status: "waiting",
+        selected_services: summary.titles || null, total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin, total_price: summary.totalPrice
       };
-
-      let { data, error } = await db
-        .from("queue_entries")
-        .insert([{ ...insertPayload, ...(customerAccount ? { customer_email: customerAccount.email } : {}) }])
-        .select()
-        .single();
-
+      let { data, error } = await db.from("queue_entries").insert([{ ...insertPayload, ...(customerAccount ? { customer_email: customerAccount.email } : {}) }]).select().single();
       if (error && customerAccount) {
         const retry = await db.from("queue_entries").insert([insertPayload]).select().single();
-        data = retry.data;
-        error = retry.error;
+        data = retry.data; error = retry.error;
       }
-
-      if (error) {
-        showMsg("customer-msg", "حدث خطأ أثناء الدخول للطابور.");
-        return;
-      }
+      if (error) { showMsg("customer-msg", "حدث خطأ أثناء الدخول."); return; }
       touchActivityTimestamps();
-      lastNotifiedTurnKey = "";
-      popupDismissedForKey = "";
-      activeTurnPopupData = null;
       myTicketId = data.id;
       localStorage.setItem("ihligli_ticket_id", String(data.id));
       tagOneSignalTicket(myTicketId);
       if (!customerAccount) input.value = "";
       selectedServiceIds = [];
-      showMsg("customer-msg", "تم تسجيل دورك مع الخدمات المختارة بنجاح!");
       await loadBarberDetails();
     }
 
@@ -2908,7 +2553,6 @@
     async function toggleQueue() {
       if (!barber) return;
       await db.from("barbers").update({ is_queue_open: !barber.is_queue_open }).eq("id", barber.id);
-      showMsg("barber-msg", "تم تحديث حالة الطابور.");
       await loadBarberDetails();
     }
 
@@ -2916,7 +2560,6 @@
       if (!barber) return;
       const nextStatus = barber.subscription_status === "active" ? "expired" : "active";
       await db.from("barbers").update({ subscription_status: nextStatus }).eq("id", barber.id);
-      showMsg("barber-msg", `تم تغيير الاشتراك إلى: ${nextStatus}`);
       await loadBarberDetails();
     }
 
@@ -2928,9 +2571,7 @@
         await db.from("queue_entries").update({ status: "done" }).eq("id", serving.id);
       }
       const nextWaiting = queueList.find(q => q.status === "waiting");
-      if (nextWaiting) {
-        await db.from("queue_entries").update({ status: "serving" }).eq("id", nextWaiting.id);
-      }
+      if (nextWaiting) await db.from("queue_entries").update({ status: "serving" }).eq("id", nextWaiting.id);
       await loadBarberDetails();
       await notifyApproachingCustomers();
     }
@@ -2941,20 +2582,12 @@
       const name = input.value.trim() || "زبون محل";
       const summary = summarizeIds(walkinServiceIds, false);
       const fallbackMin = barber.avg_service_minutes || 15;
-
       await db.from("queue_entries").insert([{
-        barber_id: barber.id,
-        customer_name: name,
-        is_walk_in: true,
-        status: "waiting",
-        selected_services: summary.titles || null,
-        total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin,
-        total_price: summary.totalPrice
+        barber_id: barber.id, customer_name: name, is_walk_in: true, status: "waiting",
+        selected_services: summary.titles || null, total_minutes: summary.chosen.length ? summary.totalMinutes : fallbackMin, total_price: summary.totalPrice
       }]);
-
       input.value = "";
       walkinServiceIds = [];
-      showMsg("barber-msg", `تمت إضافة "${name}" إلى الطابور.`);
       await loadBarberDetails();
     }
 
@@ -2968,31 +2601,20 @@
       const textEl = document.getElementById("ptr-text");
       const appRoot = document.getElementById("app-root");
       if (!indicator || !textEl || !appRoot) return;
-
-      const THRESHOLD = 75;
-      const MAX_PULL = 115;
-      let startY = 0;
-      let currentPull = 0;
-      let pulling = false;
-      let isRefreshing = false;
-
+      let startY = 0, currentPull = 0, pulling = false, isRefreshing = false;
       function resetPullVisuals() {
         indicator.classList.remove("visible", "refreshing");
         indicator.style.transform = "translate(-50%, -64px)";
         appRoot.style.transform = "";
-        currentPull = 0;
-        pulling = false;
+        currentPull = 0; pulling = false;
       }
-
       async function triggerRefresh() {
         if (isRefreshing) return;
-        isRefreshing = true;
-        pulling = false;
+        isRefreshing = true; pulling = false;
         indicator.classList.add("visible", "refreshing");
         indicator.style.transform = "translate(-50%, 14px)";
         appRoot.style.transform = "translateY(42px)";
         textEl.innerText = "جاري التحديث...";
-
         try {
           await enforceSessionRetentionLimits();
           const { data: { session } } = await db.auth.getSession();
@@ -3001,69 +2623,37 @@
           await Promise.all([loadAds(), loadBarbersList()]);
           await loadBarberDetails();
           textEl.innerText = "تم التحديث ✓";
-        } catch (_e) {
-          textEl.innerText = "تعذر التحديث";
-        }
-
-        setTimeout(() => {
-          isRefreshing = false;
-          resetPullVisuals();
-          textEl.innerText = "اسحب للأسفل للتحديث";
-        }, 450);
+        } catch (_e) { textEl.innerText = "تعذر التحديث"; }
+        setTimeout(() => { isRefreshing = false; resetPullVisuals(); textEl.innerText = "اسحب للأسفل للتحديث"; }, 450);
       }
-
       document.addEventListener("touchstart", e => {
-        if (isRefreshing || e.touches.length !== 1) return;
-        if (window.scrollY <= 0) {
-          startY = e.touches[0].clientY;
-          pulling = true;
-        }
+        if (!isRefreshing && e.touches.length === 1 && window.scrollY <= 0) { startY = e.touches[0].clientY; pulling = true; }
       }, { passive: true });
-
       document.addEventListener("touchmove", e => {
-        if (!pulling || isRefreshing || e.touches.length !== 1) return;
-        if (window.scrollY > 0) {
-          resetPullVisuals();
-          return;
-        }
+        if (!pulling || isRefreshing) return;
+        if (window.scrollY > 0) { resetPullVisuals(); return; }
         const dy = e.touches[0].clientY - startY;
         if (dy > 6) {
-          currentPull = Math.min(MAX_PULL, dy * 0.55);
+          currentPull = Math.min(115, dy * 0.55);
           indicator.classList.add("visible");
           indicator.style.transform = `translate(-50%, ${Math.min(18, currentPull - 48)}px)`;
           appRoot.style.transform = `translateY(${Math.min(55, currentPull * 0.5)}px)`;
-          textEl.innerText = currentPull >= THRESHOLD ? "أفلت للتحديث الآن" : "اسحب للأسفل للتحديث";
+          textEl.innerText = currentPull >= 75 ? "أفلت للتحديث الآن" : "اسحب للأسفل للتحديث";
         }
       }, { passive: true });
-
-      document.addEventListener("touchend", () => {
-        if (!pulling || isRefreshing) return;
-        if (currentPull >= THRESHOLD) {
-          triggerRefresh();
-        } else {
-          resetPullVisuals();
-        }
-      });
-
-      document.addEventListener("touchcancel", () => {
-        if (!isRefreshing) resetPullVisuals();
-      });
+      document.addEventListener("touchend", () => { if (pulling && currentPull >= 75) triggerRefresh(); else resetPullVisuals(); });
+      document.addEventListener("touchcancel", resetPullVisuals);
     })();
 
     db.channel("ihligli-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "queue_entries" }, () => loadBarberDetails())
       .on("postgres_changes", { event: "*", schema: "public", table: "barber_services" }, () => loadBarberDetails())
       .on("postgres_changes", { event: "*", schema: "public", table: "app_ads" }, () => loadAds())
-      .on("postgres_changes", { event: "*", schema: "public", table: "barbers" }, async () => {
-        await loadBarbersList();
-        await loadBarberDetails();
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "barbers" }, async () => { await loadBarbersList(); await loadBarberDetails(); })
       .subscribe();
 
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
 
     initAuthAndData();
