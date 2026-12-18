@@ -695,7 +695,6 @@
 
     <!-- واجهة الزبون -->
     <div id="view-customer" class="hidden">
-      <!-- شاشة قائمة الصالونات والبحث (الواجهة الأمامية للزبون) -->
       <div id="customer-directory-view">
         <div class="card">
           <div class="row" style="justify-content: space-between; align-items: center; margin-top: 0;">
@@ -743,7 +742,7 @@
             <div class="card-title" style="margin-bottom: 0;">💈 ابحث واختر الصالون</div>
             <button type="button" class="btn-success" id="btn-nearby-5km" onclick="toggleNearby5kmFilter()">📍 الصالونات القريبة (5 كم)</button>
           </div>
-          <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.</div>
+          <div class="sub-brand" id="nearby-status-text" style="margin-top: 6px;">الأولوية للصالونات المفضلة لديك، ثم الأقرب لموقعك.</div>
           <div class="row" style="margin-top: 8px;">
             <input
               type="search"
@@ -758,7 +757,6 @@
         </div>
       </div>
 
-      <!-- صفحة الصالون الداخلية (تظهر فقط عند النقر على صالون) -->
       <div id="customer-salon-detail-view" class="hidden">
         <div class="barber-sub-header">
           <button type="button" class="btn-secondary" onclick="backToSalonsDirectory()">← رجوع للصالونات</button>
@@ -885,10 +883,6 @@
               <span class="barber-menu-icon">🛠️</span>
               <span class="barber-menu-label">إدارة الخدمات</span>
             </button>
-            <button type="button" class="barber-menu-btn" onclick="openBarberSection('plans')">
-              <span class="barber-menu-icon">💎</span>
-              <span class="barber-menu-label">الباقات والاشتراك</span>
-            </button>
             <button type="button" class="barber-menu-btn" onclick="openBarberSection('reports')">
               <span class="barber-menu-icon">📊</span>
               <span class="barber-menu-label">التقارير اليومية</span>
@@ -967,48 +961,7 @@
           </div>
           <div class="card" id="barber-plans-card">
             <div class="card-title">💎 باقات الصالون والظهور</div>
-            <div class="sub-brand">الباقة المجانية تبقى ظاهرة في البحث دائماً، والباقات المدفوعة تمنح أولوية أعلى وبدون إعلانات.</div>
-
-            <div class="plans-grid">
-              <div class="plan-card" id="plan-card-free">
-                <div class="plan-top">
-                  <strong>🆓 الباقة المجانية (Starter)</strong>
-                  <span class="plan-price">0 د.ج</span>
-                </div>
-                <ul class="plan-list">
-                  <li>✅ ظهور كامل في البحث للزبائن</li>
-                  <li>✅ إدارة طابور أساسية</li>
-                  <li>⚠️ ميزات محدودة + إعلانات خفيفة</li>
-                </ul>
-                <button type="button" class="btn-secondary" style="width:100%;" onclick="selectSalonPlan('free')">اعتماد الباقة المجانية</button>
-              </div>
-
-              <div class="plan-card featured" id="plan-card-pro">
-                <div class="plan-top">
-                  <strong>⭐ باقة Pro الشهرية</strong>
-                  <span class="plan-price">اشتراك شهري</span>
-                </div>
-                <ul class="plan-list">
-                  <li>✅ أولوية ظهور أعلى من المجانية (بعد المفضلة)</li>
-                  <li>✅ بدون إعلانات مزعجة في واجهة الصالون</li>
-                  <li>✅ تقارير يومية وبرنامج وفاء متكامل</li>
-                </ul>
-                <button type="button" class="btn-primary" style="width:100%;" onclick="selectSalonPlan('pro')">تفعيل / طلب باقة Pro</button>
-              </div>
-
-              <div class="plan-card" id="plan-card-premium">
-                <div class="plan-top">
-                  <strong>👑 باقة Premium</strong>
-                  <span class="plan-price">الأعلى تميزاً</span>
-                </div>
-                <ul class="plan-list">
-                  <li>✅ قمة الأولوية للمدفوعين (بعد المفضلة)</li>
-                  <li>✅ شارة تميّز + دعم أولوية</li>
-                  <li>✅ واجهة نظيفة تماماً بدون إعلانات</li>
-                </ul>
-                <button type="button" class="btn-success" style="width:100%;" onclick="selectSalonPlan('premium')">تفعيل / طلب باقة Premium</button>
-              </div>
-            </div>
+            <div class="sub-brand">الباقات مجمّدة مؤقتاً لحين تفعيل بوابة دفع إلكترونية.</div>
           </div>
         </div>
 
@@ -1144,6 +1097,7 @@
           <button type="button" class="ad-cycle-btn" id="ad-next-btn" onclick="nextAd()">التالي ←</button>
         </div>
       </div>
+      <div id="ad-network-container"></div>
     </footer>
   </div>
 
@@ -1156,6 +1110,8 @@
     const DEFAULT_SLUG = "salon-1";
     const STORAGE_BUCKET = "ahlaqly-media";
     const NEARBY_RADIUS_KM = 5;
+    const PLANS_ENABLED = false;
+    const AD_NETWORK_SCRIPT_URL = ""; // ضع رابط سكريبت المنصة الإعلانية للويب هنا عند توفره
 
     const BARBER_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
     const GUEST_MAX_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1208,9 +1164,15 @@
 
     const FALLBACK_ADS = [
       {
-        title: "مستلزمات وعناية الحلاقة",
-        description: "أدوات حلاقة ومنتجات عناية باللحية والشعر للصالونات والأفراد.",
+        title: "أدوات ومعدات الحلاقة الاحترافية",
+        description: "ماكينات تحديد، مقصات، ومستلزمات تعقيم للصالونات ومراكز التجميل.",
         cta_label: "تواصل الآن",
+        target_url: "#top"
+      },
+      {
+        title: "منتجات العناية بالشعر واللحية",
+        description: "زيوت، كريمات، وشامبو مخصص لصالونات الحلاقة والتجميل.",
+        cta_label: "اكتشف المزيد",
         target_url: "#top"
       }
     ];
@@ -1237,6 +1199,20 @@
     let popupDismissedForKey = "";
     let activeTurnPopupData = null;
 
+    function mountAdNetworkScript(scriptSrc, containerId = "ad-network-container") {
+      const container = document.getElementById(containerId);
+      if (!container || !scriptSrc) return;
+      container.innerHTML = "";
+      const s = document.createElement("script");
+      s.src = scriptSrc;
+      s.async = true;
+      s.onerror = () => {
+        container.innerHTML = "";
+        renderAd();
+      };
+      container.appendChild(s);
+    }
+
     function setCustomerDetailMode(isOpen) {
       customerSalonOpen = Boolean(isOpen);
       document.getElementById("customer-directory-view")?.classList.toggle("hidden", customerSalonOpen);
@@ -1257,7 +1233,7 @@
       const menu = document.getElementById("barber-hub-menu");
       const sections = document.querySelectorAll(".barber-section");
 
-      if (section === "menu") {
+      if (section === "menu" || (section === "plans" && !PLANS_ENABLED)) {
         menu?.classList.remove("hidden");
         sections.forEach(el => el.classList.add("hidden"));
       } else {
@@ -1268,52 +1244,9 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function getSalonPlanTier(b = barber) {
-      if (!b) return "free";
-      const localPlans = JSON.parse(localStorage.getItem("ihligli_salon_plans_v1") || "{}");
-      const raw = String(b.plan_tier || localPlans[b.id] || "free").toLowerCase();
-      if (raw === "premium" || raw === "vip") return "premium";
-      if (raw === "pro" || raw === "paid" || raw === "monthly") return "pro";
-      return "free";
-    }
-
-    function getPlanRank(b) {
-      const tier = getSalonPlanTier(b);
-      if (tier === "premium") return 3;
-      if (tier === "pro") return 2;
-      return 1;
-    }
-
     function applyAdVisibilityByPlan() {
-      const tier = activeScreen === "barber" && currentUser ? getSalonPlanTier(barber) : "free";
-      const hideAds = tier === "pro" || tier === "premium";
-      document.body.classList.toggle("hide-ads", hideAds);
-      document.getElementById("ahlaqly-ad-footer")?.classList.toggle("hidden", hideAds);
-
-      ["free", "pro", "premium"].forEach(t => {
-        const card = document.getElementById(`plan-card-${t}`);
-        if (card) card.classList.toggle("active-plan", getSalonPlanTier(barber) === t);
-      });
-    }
-
-    async function selectSalonPlan(tier) {
-      if (!barber) return;
-      const normalized = ["free", "pro", "premium"].includes(tier) ? tier : "free";
-      const localPlans = JSON.parse(localStorage.getItem("ihligli_salon_plans_v1") || "{}");
-      localPlans[barber.id] = normalized;
-      localStorage.setItem("ihligli_salon_plans_v1", JSON.stringify(localPlans));
-
-      await db.from("barbers").update({ plan_tier: normalized }).eq("id", barber.id);
-      barber.plan_tier = normalized;
-
-      applyAdVisibilityByPlan();
-      renderCustomerSalonsGrid();
-      showMsg(
-        "barber-msg",
-        normalized === "free"
-          ? "تم اعتماد الباقة المجانية (الظهور في البحث محفوظ + إعلانات خفيفة)."
-          : `تم تسجيل اختيار باقة ${normalized.toUpperCase()} (أولوية ظهور أعلى وبدون إعلانات).`
-      );
+      document.body.classList.remove("hide-ads");
+      document.getElementById("ahlaqly-ad-footer")?.classList.remove("hidden");
     }
 
     function openTurnPopup(title, desc) {
@@ -1391,7 +1324,7 @@
       if (nearby5kmOnly) {
         nearby5kmOnly = false;
         document.getElementById("btn-nearby-5km").innerText = "📍 الصالونات القريبة (5 كم)";
-        document.getElementById("nearby-status-text").innerText = "الأولوية للصالونات المفضلة لديك، ثم الصالونات المدفوعة قبل المجانية.";
+        document.getElementById("nearby-status-text").innerText = "الأولوية للصالونات المفضلة لديك، ثم الأقرب لموقعك.";
         renderCustomerSalonsGrid();
         return;
       }
@@ -1408,7 +1341,7 @@
           localStorage.setItem("ihligli_user_coords", JSON.stringify(userCoords));
           nearby5kmOnly = true;
           document.getElementById("btn-nearby-5km").innerText = "✅ ضمن 5 كم (إلغاء الفلتر)";
-          document.getElementById("nearby-status-text").innerText = "الصالونات ضمن 5 كم (مرتبة حسب المفضلة ثم المدفوعة ثم القرب).";
+          document.getElementById("nearby-status-text").innerText = "الصالونات ضمن 5 كم (مرتبة حسب المفضلة ثم القرب).";
           renderCustomerSalonsGrid();
         },
         err => {
@@ -1957,11 +1890,14 @@
 
     async function loadAds() {
       const { data, error } = await db.from("app_ads").select("*").eq("is_active", true).order("sort_order", { ascending: true }).order("id", { ascending: true });
-      if (!error && Array.isArray(data)) {
+      if (!error && Array.isArray(data) && data.length) {
         adsList = data;
         adIndex = 0;
       }
       renderAd();
+      if (AD_NETWORK_SCRIPT_URL) {
+        mountAdNetworkScript(AD_NETWORK_SCRIPT_URL);
+      }
     }
 
     function showMsg(elId, text) {
@@ -2097,12 +2033,10 @@
         const aFav = favSet.has(a.id) ? 1 : 0;
         const bFav = favSet.has(b.id) ? 1 : 0;
         if (bFav !== aFav) return bFav - aFav;
-        const rankDiff = getPlanRank(b) - getPlanRank(a);
-        if (rankDiff !== 0) return rankDiff;
         const aLiked = likedSet.has(a.id) ? 1 : 0;
         const bLiked = likedSet.has(b.id) ? 1 : 0;
         if (bLiked !== aLiked) return bLiked - aLiked;
-        if (nearby5kmOnly && typeof itemA.dist === "number" && typeof itemB.dist === "number") {
+        if (typeof itemA.dist === "number" && typeof itemB.dist === "number") {
           return itemA.dist - itemB.dist;
         }
         return Number(a.id) - Number(b.id);
@@ -2118,7 +2052,6 @@
       grid.innerHTML = filtered.map(({ b, dist }) => {
         const isFav = favSet.has(b.id);
         const isLiked = likedSet.has(b.id);
-        const tier = getSalonPlanTier(b);
         const safeBg = b.cover_image_url ? sanitizeUrl(b.cover_image_url) : "";
         const bannerHtml = safeBg && safeBg !== "#top"
           ? `<img src="${safeBg}" class="salon-banner" alt="${escapeHtml(b.name || "صالون")}" />`
@@ -2128,9 +2061,6 @@
           : `<span class="badge badge-closed">مغلق</span>`;
         const distText = typeof dist === "number" ? ` • ${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}` : "";
         const locSub = (b.location_label || distText) ? `<div class="sub-brand">📍 ${escapeHtml(b.location_label || "موقع الصالون")}${escapeHtml(distText)}</div>` : "";
-        const planBadge = tier === "premium"
-          ? `<span class="badge badge-walkin">👑 Premium</span>`
-          : (tier === "pro" ? `<span class="badge badge-serving">⭐ Pro</span>` : `<span class="badge badge-unavail">مجاني</span>`);
 
         return `
           <div class="salon-icon-card" onclick="selectSalonById(${b.id})">
@@ -2140,10 +2070,7 @@
                 <div class="salon-icon-name">${escapeHtml(b.name || "صالون")}</div>
                 ${openBadge}
               </div>
-              <div class="row" style="margin-top:0; gap:4px;">
-                ${isFav ? `<span class="badge badge-walkin">⭐ مفضلة</span>` : ""}
-                ${planBadge}
-              </div>
+              ${isFav ? `<div class="row" style="margin-top:0;"><span class="badge badge-walkin">⭐ مفضلة</span></div>` : ""}
               ${locSub}
               <div class="salon-actions-bar">
                 <button type="button" class="mini-action-btn ${isLiked ? "liked" : ""}" onclick="toggleSalonLike(event, ${b.id})">${isLiked ? "👍 معجب" : "👍 إعجاب"}</button>
