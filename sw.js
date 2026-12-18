@@ -30,8 +30,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: "./manifest.json",
-      badge: "./manifest.json",
+      icon: "./icons/icon-192.png",
+      badge: "./icons/icon-192.png",
       vibrate: [250, 120, 250],
       data: { url: payload.url || "./" }
     })
