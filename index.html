@@ -92,6 +92,9 @@
       margin-bottom: 12px;
       gap: 8px;
     }
+    .top-bar.home-only {
+      justify-content: flex-start;
+    }
     .brand { font-size: 18px; font-weight: bold; color: #38bdf8; }
     .sub-brand { font-size: 12px; color: #cbd5e1; }
     .landing-hero {
@@ -626,12 +629,12 @@
 
   <div class="app" id="app-root">
     <div class="top-bar" id="main-top-bar">
-      <div>
+      <div id="top-bar-salon-info" class="hidden">
         <div class="brand">✂️ احلقلي</div>
-        <div class="sub-brand" id="barber-name">مرحباً بك في احلقلي</div>
+        <div class="sub-brand" id="barber-name">صالوني</div>
       </div>
       <div class="row" style="margin-top: 0;">
-        <span class="badge badge-open" id="queue-status-badge">جاهز</span>
+        <span class="badge badge-open hidden" id="queue-status-badge">جاهز</span>
         <button type="button" class="btn-secondary hidden" id="back-home-btn" onclick="goHome()">🏠 الرئيسية</button>
       </div>
     </div>
@@ -1211,6 +1214,30 @@
       container.appendChild(s);
     }
 
+    function updateTopBarVisibility() {
+      const topBar = document.getElementById("main-top-bar");
+      const salonInfo = document.getElementById("top-bar-salon-info");
+      const statusBadge = document.getElementById("queue-status-badge");
+      const homeBtn = document.getElementById("back-home-btn");
+
+      if (!topBar) return;
+
+      if (activeScreen === "landing") {
+        topBar.classList.add("hidden");
+        return;
+      }
+
+      topBar.classList.remove("hidden");
+      homeBtn?.classList.remove("hidden");
+
+      const ownedSalon = getOwnedSalon();
+      const showBarberSalonBar = activeScreen === "barber" && Boolean(currentUser && ownedSalon);
+
+      salonInfo?.classList.toggle("hidden", !showBarberSalonBar);
+      statusBadge?.classList.toggle("hidden", !showBarberSalonBar);
+      topBar.classList.toggle("home-only", !showBarberSalonBar);
+    }
+
     function setCustomerDetailMode(isOpen) {
       customerSalonOpen = Boolean(isOpen);
       document.getElementById("customer-directory-view")?.classList.toggle("hidden", customerSalonOpen);
@@ -1676,10 +1703,9 @@
       document.getElementById("view-landing").classList.toggle("hidden", activeScreen !== "landing");
       document.getElementById("view-customer").classList.toggle("hidden", activeScreen !== "customer");
       document.getElementById("view-barber").classList.toggle("hidden", activeScreen !== "barber");
-      document.getElementById("main-top-bar")?.classList.toggle("hidden", activeScreen === "landing");
-      document.getElementById("back-home-btn").classList.toggle("hidden", activeScreen === "landing");
       if (activeScreen === "customer") setCustomerDetailMode(false);
       if (activeScreen === "barber") openBarberSection("menu");
+      updateTopBarVisibility();
       applyAdVisibilityByPlan();
     }
 
@@ -1966,7 +1992,8 @@
         document.body.style.backgroundImage = "";
         document.body.classList.remove("has-salon-bg");
       }
-      const ownBg = barber?.cover_image_url ? sanitizeUrl(barber.cover_image_url) : "";
+      const ownedSalon = getOwnedSalon();
+      const ownBg = ownedSalon?.cover_image_url ? sanitizeUrl(ownedSalon.cover_image_url) : "";
       if (previewEl) {
         if (ownBg && ownBg !== "#top") { previewEl.src = ownBg; previewEl.classList.remove("hidden"); }
         else { previewEl.removeAttribute("src"); previewEl.classList.add("hidden"); }
@@ -1990,12 +2017,13 @@
       coordsEl.innerText = hasLatLng ? `الإحداثيات: ${Number(barber.location_lat).toFixed(5)}, ${Number(barber.location_lng).toFixed(5)}` : "";
       if (mapHref) { mapLinkEl.href = mapHref; mapLinkEl.classList.remove("hidden"); } else { mapLinkEl.classList.add("hidden"); }
 
-      const cfg = getBarberDiscountConfig(barber);
+      const ownedSalon = getOwnedSalon();
+      const cfg = getBarberDiscountConfig(ownedSalon || barber);
       const setIfNotFocused = (id, val) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = val; };
-      setIfNotFocused("salon-location-label", barber.location_label || "");
-      setIfNotFocused("salon-location-lat", hasLatLng ? barber.location_lat : "");
-      setIfNotFocused("salon-location-lng", hasLatLng ? barber.location_lng : "");
-      setIfNotFocused("salon-location-url", barber.location_url || "");
+      setIfNotFocused("salon-location-label", (ownedSalon?.location_label) || "");
+      setIfNotFocused("salon-location-lat", (typeof ownedSalon?.location_lat === "number") ? ownedSalon.location_lat : "");
+      setIfNotFocused("salon-location-lng", (typeof ownedSalon?.location_lng === "number") ? ownedSalon.location_lng : "");
+      setIfNotFocused("salon-location-url", (ownedSalon?.location_url) || "");
       setIfNotFocused("loyalty-discount-input", cfg.cycleDiscountPct || "");
       setIfNotFocused("loyalty-visits-input", cfg.cycleVisitsReq || "");
       setIfNotFocused("milestone-discount-input", cfg.milestoneDiscountPct || "");
@@ -2154,8 +2182,11 @@
     }
 
     async function loadBarberDetails() {
-      if (!barber) {
-        document.getElementById("barber-name").innerText = "لا يوجد صالون متاح حالياً";
+      const ownedSalon = getOwnedSalon();
+      const targetBarber = activeScreen === "barber" ? ownedSalon : barber;
+
+      if (!targetBarber) {
+        document.getElementById("barber-name").innerText = "صالوني";
         applySalonBackground();
         renderLocationViews();
         renderBarberRegisteredClients();
@@ -2163,6 +2194,8 @@
         applyAdVisibilityByPlan();
         return;
       }
+
+      barber = targetBarber;
       applySalonBackground();
       renderLocationViews();
       const startOfToday = getStartOfTodayIso();
@@ -2242,15 +2275,16 @@
     function renderAuthState() {
       const authBox = document.getElementById("barber-auth-box");
       const dashBox = document.getElementById("barber-dashboard-box");
-      if (currentUser && getOwnedSalon()) {
+      const owned = getOwnedSalon();
+      if (currentUser && owned) {
         authBox.classList.add("hidden");
         dashBox.classList.remove("hidden");
-        const owned = getOwnedSalon();
         document.getElementById("logged-barber-email").innerText = `${currentUser.email || ""} • الصالون: ${owned.name || owned.id}`;
       } else {
         authBox.classList.remove("hidden");
         dashBox.classList.add("hidden");
       }
+      updateTopBarVisibility();
       applyAdVisibilityByPlan();
     }
 
@@ -2317,10 +2351,14 @@
       await db.auth.signOut();
       localStorage.removeItem("ihligli_barber_last_active");
       currentUser = null;
+      services = [];
+      queueList = [];
+      todayDoneList = [];
       resetServiceForm();
       openBarberSection("menu");
       setAuthMode("login");
       renderAuthState();
+      applySalonBackground();
     }
 
     function detectCurrentLocation() {
@@ -2337,16 +2375,18 @@
     }
 
     async function saveSalonLocation() {
-      if (!barber) return;
+      const owned = getOwnedSalon();
+      if (!owned) return;
       const label = document.getElementById("salon-location-label").value.trim() || null;
       const latRaw = document.getElementById("salon-location-lat").value.trim();
       const lngRaw = document.getElementById("salon-location-lng").value.trim();
       const urlRaw = document.getElementById("salon-location-url").value.trim() || null;
       const lat = latRaw !== "" ? Number(latRaw) : null;
       const lng = lngRaw !== "" ? Number(lngRaw) : null;
-      const { error } = await db.from("barbers").update({ location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw }).eq("id", barber.id);
+      const { error } = await db.from("barbers").update({ location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw }).eq("id", owned.id);
       if (error) { showMsg("barber-msg", "تعذر حفظ موقع الصالون."); return; }
-      Object.assign(barber, { location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw });
+      Object.assign(owned, { location_label: label, location_lat: lat, location_lng: lng, location_url: urlRaw });
+      barber = owned;
       renderCustomerSalonsGrid();
       renderLocationViews();
       showMsg("barber-msg", "تم حفظ موقع الصالون بنجاح!");
@@ -2436,13 +2476,14 @@
     }
 
     function render() {
+      updateTopBarVisibility();
       if (!barber) return;
       const subActive = barber.subscription_status === "active";
       const canOperate = subActive && Boolean(barber.is_queue_open);
-      document.getElementById("barber-name").innerText = barber.name || "صالون الحلاقة";
+      document.getElementById("barber-name").innerText = barber.name || "صالوني";
       const detailBadge = document.getElementById("detail-salon-name-badge");
       if (detailBadge) detailBadge.innerText = barber.name || "صالون الحلاقة";
-      document.getElementById("sub-alert").classList.toggle("hidden", subActive);
+      document.getElementById("sub-alert").classList.toggle("hidden", activeScreen === "barber" && currentUser ? !subActive : true);
 
       const badge = document.getElementById("queue-status-badge");
       if (!subActive) { badge.className = "badge badge-closed"; badge.innerText = "الاشتراك منتهٍ"; }
@@ -2574,11 +2615,13 @@
 
     async function uploadSalonBackground() {
       const file = document.getElementById("salon-bg-file").files?.[0];
-      if (!file || !barber) return;
+      const owned = getOwnedSalon();
+      if (!file || !owned) return;
       try {
-        const url = await uploadImageToStorage(file, `backgrounds/salon-${barber.id}`);
-        await db.from("barbers").update({ cover_image_url: url }).eq("id", barber.id);
-        barber.cover_image_url = url;
+        const url = await uploadImageToStorage(file, `backgrounds/salon-${owned.id}`);
+        await db.from("barbers").update({ cover_image_url: url }).eq("id", owned.id);
+        owned.cover_image_url = url;
+        barber = owned;
         document.getElementById("salon-bg-file").value = "";
         renderCustomerSalonsGrid();
         applySalonBackground();
@@ -2586,9 +2629,11 @@
     }
 
     async function clearSalonBackground() {
-      if (!barber) return;
-      await db.from("barbers").update({ cover_image_url: null }).eq("id", barber.id);
-      barber.cover_image_url = null;
+      const owned = getOwnedSalon();
+      if (!owned) return;
+      await db.from("barbers").update({ cover_image_url: null }).eq("id", owned.id);
+      owned.cover_image_url = null;
+      barber = owned;
       renderCustomerSalonsGrid();
       applySalonBackground();
     }
