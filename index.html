@@ -186,6 +186,7 @@
       justify-content: space-between;
       margin-bottom: 10px;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .card {
       background: rgba(19, 32, 51, 0.52);
@@ -738,7 +739,10 @@
       <div id="customer-salon-detail-view" class="hidden">
         <div class="barber-sub-header">
           <button type="button" class="btn-secondary" onclick="backToSalonsDirectory()">← رجوع للصالونات</button>
-          <span class="badge badge-serving" id="detail-salon-name-badge">صالون</span>
+          <div class="row" style="margin-top: 0;">
+            <span class="badge badge-serving" id="detail-salon-name-badge">صالون</span>
+            <span class="badge badge-open" id="customer-detail-queue-badge">الطابور مفتوح</span>
+          </div>
         </div>
 
         <div class="card" id="customer-location-card">
@@ -845,7 +849,7 @@
 
           <div class="row" style="margin-top: 12px;">
             <button class="btn-warning" id="toggle-queue-btn" onclick="toggleQueue()">تغيير حالة الطابور</button>
-            <button class="btn-secondary" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
+            <button class="btn-secondary hidden" id="toggle-sub-btn" onclick="toggleSubscription()">حالة الاشتراك</button>
           </div>
           <div class="msg" id="barber-msg"></div>
         </div>
@@ -1092,6 +1096,7 @@
     const STORAGE_BUCKET = "ahlaqly-media";
     const NEARBY_RADIUS_KM = 5;
     const PLANS_ENABLED = false;
+    const SUBSCRIPTION_STATUS_ENABLED = false;
     const MANUAL_ADS_ENABLED = false;
 
     const ADSTERRA_BANNER_CONFIG = {
@@ -1238,6 +1243,17 @@
       topBar.classList.toggle("home-only", !showBarberSalonBar);
     }
 
+    function syncSubscriptionControls() {
+      const subBtn = document.getElementById("toggle-sub-btn");
+      subBtn?.classList.toggle("hidden", !SUBSCRIPTION_STATUS_ENABLED);
+
+      const subAlert = document.getElementById("sub-alert");
+      const ownedSalon = getOwnedSalon();
+      const subActive = (ownedSalon?.subscription_status ?? barber?.subscription_status) === "active";
+      const showSubAlert = SUBSCRIPTION_STATUS_ENABLED && activeScreen === "barber" && Boolean(currentUser && ownedSalon) && !subActive;
+      subAlert?.classList.toggle("hidden", !showSubAlert);
+    }
+
     function setCustomerDetailMode(isOpen) {
       customerSalonOpen = Boolean(isOpen);
       document.getElementById("customer-directory-view")?.classList.toggle("hidden", customerSalonOpen);
@@ -1246,6 +1262,7 @@
         const badge = document.getElementById("detail-salon-name-badge");
         if (badge) badge.innerText = barber.name || "صالون الحلاقة";
       }
+      render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1706,6 +1723,7 @@
       if (activeScreen === "customer") setCustomerDetailMode(false);
       if (activeScreen === "barber") openBarberSection("menu");
       updateTopBarVisibility();
+      syncSubscriptionControls();
       applyAdVisibilityByPlan();
     }
 
@@ -2090,7 +2108,10 @@
         const bannerHtml = safeBg && safeBg !== "#top"
           ? `<img src="${safeBg}" class="salon-banner" alt="${escapeHtml(b.name || "صالون")}" />`
           : `<div class="salon-banner">💈</div>`;
-        const openBadge = b.subscription_status === "active" && b.is_queue_open
+        const isOpen = SUBSCRIPTION_STATUS_ENABLED
+          ? (b.subscription_status === "active" && b.is_queue_open)
+          : Boolean(b.is_queue_open);
+        const openBadge = isOpen
           ? `<span class="badge badge-open">مفتوح</span>`
           : `<span class="badge badge-closed">مغلق</span>`;
         const distText = typeof dist === "number" ? ` • ${dist < 1 ? Math.round(dist * 1000) + " م" : dist.toFixed(1) + " كم"}` : "";
@@ -2285,6 +2306,7 @@
         dashBox.classList.add("hidden");
       }
       updateTopBarVisibility();
+      syncSubscriptionControls();
       applyAdVisibilityByPlan();
     }
 
@@ -2477,18 +2499,27 @@
 
     function render() {
       updateTopBarVisibility();
+      syncSubscriptionControls();
       if (!barber) return;
       const subActive = barber.subscription_status === "active";
-      const canOperate = subActive && Boolean(barber.is_queue_open);
+      const isQueueOpen = Boolean(barber.is_queue_open);
+      const canOperate = SUBSCRIPTION_STATUS_ENABLED ? (subActive && isQueueOpen) : isQueueOpen;
+
       document.getElementById("barber-name").innerText = barber.name || "صالوني";
       const detailBadge = document.getElementById("detail-salon-name-badge");
       if (detailBadge) detailBadge.innerText = barber.name || "صالون الحلاقة";
-      document.getElementById("sub-alert").classList.toggle("hidden", activeScreen === "barber" && currentUser ? !subActive : true);
 
       const badge = document.getElementById("queue-status-badge");
-      if (!subActive) { badge.className = "badge badge-closed"; badge.innerText = "الاشتراك منتهٍ"; }
-      else if (barber.is_queue_open) { badge.className = "badge badge-open"; badge.innerText = "الطابور مفتوح"; }
+      if (SUBSCRIPTION_STATUS_ENABLED && !subActive) { badge.className = "badge badge-closed"; badge.innerText = "الاشتراك منتهٍ"; }
+      else if (isQueueOpen) { badge.className = "badge badge-open"; badge.innerText = "الطابور مفتوح"; }
       else { badge.className = "badge badge-closed"; badge.innerText = "الطابور مغلق"; }
+
+      const detailQueueBadge = document.getElementById("customer-detail-queue-badge");
+      if (detailQueueBadge) {
+        detailQueueBadge.classList.toggle("hidden", !(activeScreen === "customer" && customerSalonOpen));
+        detailQueueBadge.className = `badge ${canOperate ? "badge-open" : "badge-closed"}`;
+        detailQueueBadge.innerText = canOperate ? "الطابور مفتوح" : "الطابور مغلق";
+      }
 
       const serving = queueList.find(q => q.status === "serving");
       const waiting = queueList.filter(q => q.status === "waiting");
@@ -2549,7 +2580,7 @@
       document.getElementById("barber-serving-name").innerText = serving ? `${serving.customer_name} ${serving.is_walk_in ? "(محل)" : ""}` : "لا يوجد أحد حالياً";
       document.getElementById("barber-serving-details").innerText = serving ? `${serving.selected_services ? "الخدمات: " + serving.selected_services + " • " : ""}المدة: ${Number(serving.total_minutes) || fallbackMin} د • ${Number(serving.total_price) || 0} د.ج` : "";
       document.getElementById("barber-waiting-total").innerText = waiting.length;
-      document.getElementById("toggle-queue-btn").innerText = barber.is_queue_open ? "🔒 إغلاق الطابور" : "🔓 فتح الطابور";
+      document.getElementById("toggle-queue-btn").innerText = isQueueOpen ? "🔒 إغلاق الطابور" : "🔓 فتح الطابور";
       document.getElementById("toggle-sub-btn").innerText = subActive ? "اشتراك: نشط" : "اشتراك: منتهٍ";
 
       document.getElementById("barber-services-list").innerHTML = services.length
@@ -2639,7 +2670,8 @@
     }
 
     async function joinQueue() {
-      if (!barber || barber.subscription_status !== "active" || !barber.is_queue_open) { showMsg("customer-detail-msg", "الطابور غير متاح."); return; }
+      const canJoin = barber && (SUBSCRIPTION_STATUS_ENABLED ? (barber.subscription_status === "active" && barber.is_queue_open) : barber.is_queue_open);
+      if (!canJoin) { showMsg("customer-detail-msg", "الطابور غير متاح."); return; }
       const input = document.getElementById("customer-name-input");
       const name = input.value.trim() || (customerAccount ? customerAccount.name : "");
       if (!name) { showMsg("customer-detail-msg", "اكتب اسمك أولاً."); return; }
